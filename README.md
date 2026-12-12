@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  <strong>Turn merged pull requests into executable tasks for coding agents.</strong>
+  <strong>Turn merged pull requests into executable tasks for coding agents.</strong><br>
+  <sub>Part 2 of Microsoft’s <a href="#environment-engineering-for-coding-agents"><strong>Environment Engineering for Coding Agents</strong></a> trilogy</sub>
 </p>
 
 <p align="center">
@@ -130,7 +131,17 @@ python -m pip install -e ".[dev]"
 make validate
 ```
 
-[Contributing](./CONTRIBUTING.md) · [Changelog](./CHANGELOG.md) · [RepoLaunch environment setup agent](https://github.com/microsoft/RepoLaunch/tree/main)
+[Contributing](./CONTRIBUTING.md) · [Changelog](./CHANGELOG.md)
+
+## <img src="./assets/trilogy.svg" width="32" alt="">Environment Engineering for Coding Agents
+
+Environment engineering pairs a runnable project with a real developer request and a way to verify the result.
+
+`01` &nbsp;[**RepoLaunch ↗**](https://github.com/microsoft/RepoLaunch/tree/main) &nbsp;·&nbsp; **Build and test**<br>RepoLaunch installs dependencies, builds the project in a container, and records the outcome of each test.
+
+`02` &nbsp;[**Change2Task**](https://github.com/microsoft/RepoLaunch/tree/change2task#how-it-works) &nbsp;·&nbsp; **Synthesize tasks**<br>Change2Task turns merged pull requests into verified tasks that can share one environment. One patch recreates the task on a newer revision of the project. A second patch restores the solution.
+
+`03` &nbsp;[**SWE-SessionSift ↗**](https://github.com/HarminChee/SWE-SessionSift/tree/main#environment-engineering-for-coding-agents) &nbsp;·&nbsp; **Study agents**<br>SWE-SessionSift extracts tasks directly from developer sessions, including code changes, reviews, and diagnoses. [SiftBench](https://github.com/HarminChee/SWE-SessionSift/tree/main#siftbench) compares completion rates when agents receive the same information up front or over several turns.
 
 ## Citation
 
