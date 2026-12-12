@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shlex
 import uuid
 from collections import defaultdict
 from datetime import UTC, datetime
@@ -28,6 +29,23 @@ from change2task.workflow.models import (
 def _tail(value: bytes, limit: int = 4000) -> str:
     text = value.decode("utf-8", errors="replace")
     return text[-limit:]
+
+
+def _expected_failure(row: CommandObservation) -> bool:
+    if row.passed or row.timed_out or row.return_code is None or row.return_code <= 0:
+        return False
+    # pytest reserves non-test exit codes for interruption, usage and collection errors.
+    argv = shlex.split(row.command) if isinstance(row.command, str) else row.command
+    if (
+        argv
+        and (
+            Path(argv[0]).name == "pytest"
+            or argv[1:3] == ["-m", "pytest"]
+            or argv[1:4] == ["-B", "-m", "pytest"]
+        )
+    ):
+        return row.return_code == 1
+    return True
 
 
 class LifecycleValidator:
@@ -112,13 +130,7 @@ class LifecycleValidator:
         target_rows = [item for item in observations if item.check_kind == CheckKind.TARGET]
         regression_rows = [item for item in observations if item.check_kind == CheckKind.REGRESSION]
         target_passed = bool(target_rows) and all(item.passed for item in target_rows)
-        target_failed_as_expected = bool(target_rows) and all(
-            not item.passed
-            and not item.timed_out
-            and item.return_code is not None
-            and item.return_code != 0
-            for item in target_rows
-        )
+        target_failed_as_expected = bool(target_rows) and all(map(_expected_failure, target_rows))
         regression_passed = bool(regression_rows) and all(item.passed for item in regression_rows)
         return StateValidation(
             state=state,

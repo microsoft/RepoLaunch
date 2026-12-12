@@ -55,19 +55,11 @@ command -v "$python_bin" >/dev/null
 if [[ -n "$source_root" ]]; then
   source_root=$(cd "$source_root" && pwd)
   "$prefix/venv/bin/python" -m pip install "$source_root"
-  bash "$source_root/scripts/install_skill.sh" \
-    --source "$source_root/.cursor/skills/change2task" \
-    --destination "$skill_dir"
 else
-  command -v curl >/dev/null
   "$prefix/venv/bin/python" -m pip install "$repository"
-  temporary=$(mktemp)
-  trap 'rm -f "$temporary"' EXIT
-  curl -fsSL \
-    "https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/scripts/install_skill.sh" \
-    -o "$temporary"
-  bash "$temporary" --destination "$skill_dir"
 fi
+
+"$prefix/venv/bin/change2task" install-skill cursor --destination "$skill_dir"
 
 mkdir -p "$bin_dir"
 ln -sfn "$prefix/venv/bin/change2task" "$bin_dir/change2task"

@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import re
 from dataclasses import dataclass, field
+from glob import escape
 from pathlib import Path
 
 from unidiff import PatchSet
@@ -192,14 +193,20 @@ class CodeMapping:
 
     @staticmethod
     def _resolve_path(root: Path, source_path: str) -> Path | None:
-        exact = root / source_path
+        source = Path(source_path)
+        if source.is_absolute() or ".." in source.parts or not source.name:
+            return None
+        # Only write regular files at their own paths inside this checkout.
+        root = root.resolve()
+        exact = root / source
         if exact.is_file():
-            return exact
-        source_parent = Path(source_path).parent
+            return exact if exact.resolve() == exact else None
+        source_parent = source.parent
         candidates = [
             candidate
-            for candidate in root.rglob(Path(source_path).name)
+            for candidate in root.rglob(escape(source.name))
             if candidate.is_file()
+            and candidate.resolve() == candidate
             and (
                 str(candidate.relative_to(root).parent).endswith(str(source_parent))
                 or candidate.parent.name == source_parent.name

@@ -1,0 +1,163 @@
+# Download and use the dataset
+
+[← Change2Task](../README.md) · [Dataset card](../data/v1/README.md) · [Schema](../data/v1/schema.json)
+
+The public v1 corpus contains **900 historical/modern task pairs** across five
+task families and 252 repositories. Files use JSON Lines (JSONL): each line is
+a complete JSON object. The five task files total approximately **18.73 MB**
+uncompressed.
+
+## Choose a download
+
+### Code and dataset together
+
+[**Download the Change2Task branch ZIP**](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip)
+
+Unzip it and open `data/v1/`. The ZIP contains the code, examples, documentation,
+and complete public dataset. It does not require Git or a Python installation
+to download. Select the `change2task` branch when using GitHub's **Code → Download
+ZIP** menu.
+
+### Dataset only
+
+Run `change2task download-data` after installation. Alternatively, use the same
+helper as a standalone script with Python 3.11 or newer.
+
+```bash
+curl -fL \
+  https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/src/change2task/dataset.py \
+  -o download_change2task.py
+python3 download_change2task.py --output ./change2task-data
+```
+
+The helper uses Python's standard library. It downloads all five task files
+alongside the schema, manifest, dataset card, source and license inventories,
+notices, and audit. It verifies SHA-256 checksums before creating the final
+output directory and refuses to overwrite an existing directory.
+
+By default, it retrieves the v1 snapshot at commit
+`929bf00a38af4936f537fe4934b15351ae608da0`. To select another published snapshot,
+pass its full commit SHA with `--revision`. The branch ZIP and individual links
+in the [task directory](../data/v1/task_pairs/) follow the current branch.
+
+Save an individual family directly, for example
+
+```bash
+curl -fL https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/data/v1/task_pairs/bug_fix.jsonl -o bug_fix.jsonl
+```
+
+The Python package supplies the construction pipeline. Download the dataset
+separately or use the repository ZIP to obtain both.
+
+## Read the data
+
+With the [CLI installed](getting-started.md#install), inspect a directory or
+one family file. These commands read metadata without applying patches or
+running repository commands.
+
+```bash
+change2task inspect-data ./change2task-data --limit 0
+change2task inspect-data ./change2task-data --family bug_fix --repo astropy/astropy
+change2task inspect-data bug_fix.jsonl --embedded-only --limit 1 --json
+```
+
+Use `data/v1` for a branch checkout. The total counts all matching pairs,
+even when `--limit` restricts the preview. In v1 the second command matches
+40 pairs. The third command reads a separately downloaded file and reports
+497 pairs with patches, showing one pair's identifiers and both revisions.
+
+To load all five files with Python's standard library, run the following.
+
+```python
+import json
+from collections import Counter
+from pathlib import Path
+
+root = Path("change2task-data")  # Use Path("data/v1") inside the repository.
+pairs = []
+for path in sorted((root / "task_pairs").glob("*.jsonl")):
+    with path.open(encoding="utf-8") as stream:
+        pairs.extend(json.loads(line) for line in stream if line.strip())
+
+print("Task pairs:", len(pairs))  # 900
+print(Counter(pair["family"] for pair in pairs))
+
+embedded = [
+    pair for pair in pairs
+    if pair["change2task_task"]["artifact_availability"] == "embedded"
+]
+print("Pairs with embedded task artifacts:", len(embedded))  # 860
+```
+
+Each record contains:
+
+| Field | Meaning |
+| :--- | :--- |
+| `pair_id` | Unique ID for a family-specific historical/modern pair. |
+| `family` | One of the five task families. |
+| `repository` | Public repository slug and URL. |
+| `provenance` | Source benchmark and original case identity. |
+| `historical_task` | Original task statement, pinned revision, patches, and checks. |
+| `change2task_task` | Modern revision, task statement, challenge/restoration operations, and checks. |
+| `content_hashes` | Hashes identifying the challenge and restoration patches. |
+
+Use `pair_id` as the unique key. An upstream case can appear in different
+families with different task contracts. The [schema](../data/v1/schema.json)
+defines all fields.
+
+## Use a modern task
+
+Start with `change2task_task.artifact_availability`. **860 records have embedded
+task artifacts**. The remaining **40 are reference-only** and retain provenance
+and patch hashes; their patch and verifier content is omitted under upstream
+redistribution terms. Refer to the [source inventory](../data/v1/sources.json)
+and [third-party notices](../data/v1/THIRD_PARTY_NOTICES.md) for those records.
+
+For an embedded record, prepare the repository at the exact modern `base_commit`
+and provision its dependencies. Apply the declared challenge operation to
+create the task state. Honor `challenge_apply_mode` and `restoration_apply_mode`:
+859 embedded records apply the challenge forward, while one Test Generation
+record uses reverse application. The operation direction is part of the record.
+
+Prepare the build environment separately. For the 860 embedded pairs,
+choose the verification input by family.
+
+| Task family | Pairs | Verification input |
+| :--- | ---: | :--- |
+| Bug Fix, Feature Addition, Test Generation | 665 | `target_tests` and `regression_tests` identify the checks. |
+| API Migration | 97 | Use `contract.migration_files` and the source and target API names to prepare repository-specific checks. |
+| Security Repair | 98 | Review `verification_commands`. Of these pairs, 92 also provide `target_tests`. |
+
+Expand portable paths such as `{REPO_ROOT}` for your environment.
+Keep restoration patches, historical solutions, and protected checks outside
+the agent-visible input. Provide the task statement and prepared task workspace
+to the agent. Review the [execution guidance](security-and-trusted-inputs.md)
+before running commands from an external task.
+
+These JSONL records describe released task pairs. The construction CLI takes a
+separate [`TaskCase` input](task-case-schema.md) when building a new task from a
+historical change.
+
+## Verify a download
+
+The data-only helper verifies every downloaded file automatically. For a
+repository ZIP or clone, run from the repository root:
+
+```bash
+python3 scripts/validate_public_dataset.py data/v1
+(cd data/v1 && shasum -a 256 -c CHECKSUMS.sha256)
+```
+
+On Linux, `sha256sum -c CHECKSUMS.sha256` can also be used inside `data/v1`.
+The [manifest](../data/v1/manifest.json) records per-file counts, sizes, and hashes.
+
+## Scope and licensing
+
+This download contains the public 900-pair corpus. The 1,000 tasks from private
+industrial repositories discussed in the paper are a separate evaluation
+corpus and are not included. The public release contains task definitions;
+agent outcomes and evaluation telemetry are not included.
+
+Change2Task-authored packaging and metadata use the repository's MIT license.
+Third-party task material retains its upstream terms. Keep the accompanying
+notices with redistributed material.

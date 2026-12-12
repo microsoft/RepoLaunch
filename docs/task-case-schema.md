@@ -11,7 +11,11 @@ Required evidence includes:
 - at least one target check and one protected regression check;
 - identities for the corresponding historical check surfaces.
 
-Commands are represented as argument arrays by default:
+Give every modern target and regression check a distinct `check_id`.
+Use `"kind": "target"` in `target_checks` and `"kind": "regression"` in
+`regression_checks`. Each ID identifies one check across repeated runs.
+
+Use argument arrays for commands by default.
 
 ```json
 {
@@ -33,5 +37,5 @@ Generate the complete machine-readable schema with:
 change2task case-schema --output schemas/task-case.schema.json
 ```
 
-The synthetic example is validation-only until its placeholder commits and
-repository evidence are replaced.
+The checked-in synthetic JSON uses placeholder commits. For a runnable
+`TaskCase`, [save the demo](getting-started.md#save-and-replay-the-demo).

@@ -1,7 +1,10 @@
 # Change2Task Public Task Corpus v1
 
 This directory contains the task-only public release corresponding to the
-900 paired task sets reported in the Change2Task paper.
+900 historical and modern task pairs reported in the Change2Task paper.
+
+**[Download code + data ZIP](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip)**
+· **[Data-only download and loading examples](https://github.com/microsoft/RepoLaunch/blob/change2task/docs/dataset.md)**
 
 It contains no coding-agent evaluation outputs, solved/unsolved labels, model
 identities, prompts or responses, token usage, timing, cost, resource telemetry,
@@ -36,12 +39,11 @@ under two different task families with different task contracts.
 The corpus contains exactly 900 unique pair IDs across 252 public GitHub
 repository slugs and 12 public benchmark collections/releases.
 
-The modern task side includes a portable challenge/restoration operation for
-every record. For 860 records cleared by the release license gate, patch content
-is embedded. In 859
-of those records, consumers create the challenge with `git apply` and restore
-it with `git apply --reverse`; one recovered Test Generation record uses the
-opposite directions.
+The 860 embedded records contain the patches needed to create and restore
+the task. In 859 of those records, apply the challenge with `git apply`
+and restore it with `git apply --reverse`. One Test Generation record uses
+the opposite directions. Read `challenge_apply_mode` and `restoration_apply_mode`
+on each record.
 
 Forty rows remain in the 900-pair corpus as reference-only metadata with patch
 hashes. Patch and verifier content is omitted for 30 FEA-Bench rows, two
@@ -100,7 +102,7 @@ From the repository root:
 
 ```bash
 python scripts/validate_public_dataset.py data/v1
-sha256sum -c data/v1/CHECKSUMS.sha256
+(cd data/v1 && shasum -a 256 -c CHECKSUMS.sha256)
 ```
 
 ## Citation

@@ -55,9 +55,9 @@ def _extract_symbols(patch: PatchSet, explicit_symbols: Iterable[str]) -> list[s
     for patched_file in patch:
         for hunk in patched_file:
             header = (hunk.section_header or "").strip()
-            if header:
+            if header and (prefix := header.split("(", 1)[0].split()):
                 # Hunk headers often contain a qualified function or class name.
-                tail = header.split("(", 1)[0].split()[-1].strip(":")
+                tail = prefix[-1].strip(":")
                 if re.match(r"^[A-Za-z_$][A-Za-z0-9_.$:-]*$", tail):
                     symbols.add(tail)
             for line in hunk:

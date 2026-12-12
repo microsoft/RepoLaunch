@@ -1,338 +1,122 @@
-<div align="center">
-
-# Change2Task
-
-### From Repository Changes to Executable Coding-Agent Tasks
-
-**Environment Engineering for Coding Agents · Chapter II**
-
-<p>
-  <a href="https://arxiv.org/abs/2607.28591">
-    <img alt="Paper" src="https://img.shields.io/badge/arXiv-2607.28591-B31B1B?style=for-the-badge&logo=arXiv">
-  </a>
-  <a href="https://github.com/microsoft/RepoLaunch/actions/workflows/ci.yml?query=branch%3Achange2task">
-    <img alt="CI" src="https://img.shields.io/github/actions/workflow/status/microsoft/RepoLaunch/ci.yml?branch=change2task&style=for-the-badge&label=CI">
-  </a>
-  <a href="./data/v1">
-    <img alt="Dataset" src="https://img.shields.io/badge/Task_Pairs-900-2563EB?style=for-the-badge">
-  </a>
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white">
-  <a href="./LICENSE">
-    <img alt="License" src="https://img.shields.io/badge/Code-MIT-16A34A?style=for-the-badge">
-  </a>
-</p>
-
-<p>
-  Turn merged pull requests and repository evolution into grounded,
-  executable tasks on healthy modern revisions.
-</p>
-
-</div>
+<h1 align="center">Change2Task</h1>
 
 <p align="center">
-  <img
-    src="./assets/change2task-workflow.png"
-    alt="Change2Task workflow: evidence, modern base, task construction, and lifecycle validation"
-    width="100%"
-  >
+  <strong>From Repository Changes to Executable Coding Agent Tasks and Environments</strong>
 </p>
 
 <p align="center">
-  <sub>Change2Task workflow from the paper: historical evidence → modern base → L1/L2/L3 construction → H/C/R validation.</sub>
+  <a href="https://arxiv.org/abs/2607.28591"><img alt="arXiv 2607.28591" src="https://img.shields.io/badge/arXiv-2607.28591-b31b1b?logo=arxiv"></a>
+  <a href="#dataset"><img alt="900 public task pairs" src="https://img.shields.io/badge/Dataset-900_pairs-0969da"></a>
+  <a href="https://github.com/microsoft/RepoLaunch/actions/workflows/ci.yml?query=branch%3Achange2task"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/microsoft/RepoLaunch/ci.yml?branch=change2task&amp;label=CI"></a>
+  <a href="./LICENSE"><img alt="Code license MIT" src="https://img.shields.io/badge/Code-MIT-238636"></a>
 </p>
 
----
+<p align="center">
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#launch-from-git">Launch from Git</a> ·
+  <a href="#dataset">Dataset</a> ·
+  <a href="#agent-skills">Agent skills</a> ·
+  <a href="./docs/getting-started.md#python-api">Python API</a> ·
+  <a href="#citation">Citation</a>
+</p>
 
-## Why Change2Task?
+**Change2Task turns merged pull requests into executable tasks for coding agents.**
+It recreates a past maintenance problem on a working revision of the same repository,
+so many tasks can share one environment. Each accepted task includes a patch to
+recreate the problem and a second patch to restore the original behavior.
 
-An executable coding-agent task is more than an issue description. It needs a
-specific repository state, a realistic objective, development tools, protected
-behavior, and a verifier that distinguishes success from plausible-looking
-failure.
+<p align="center">
+  <a href="./docs/method.md"><img src="./assets/change2task-workflow.png" alt="Change2Task workflow from the paper. A historical pull request and a healthy revision feed three reconstruction levels, followed by lifecycle, scope and fidelity checks." width="100%"></a>
+</p>
 
-Change2Task treats repository history as reusable task evidence. It transfers a
-historical maintenance change onto a runnable modern revision, constructs a
-challenge state, and verifies the complete lifecycle:
+## Quickstart
 
-```text
-Healthy H  ──task patch──▶  Challenge C  ──restoration──▶  Restored H′
- target ✓                    target ✗                         target ✓
- regression ✓                regression ✓                     regression ✓
-```
-
-RepoLaunch established the first chapter of environment engineering: making
-repositories buildable and testable. Change2Task is the sequel: obtaining more
-verified coding-agent tasks from every maintained environment.
-
-## What is included?
-
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      <strong>Construction pipeline</strong><br>
-      L1 Patch Reversal, L2 Code Mapping, and bounded L3 Agent Reconstruction
-      behind one shared acceptance contract.
-    </td>
-    <td width="33%" valign="top">
-      <strong>Five task families</strong><br>
-      Bug Fix, Feature Addition, Test Generation, API Migration, and Security
-      Repair.
-    </td>
-    <td width="33%" valign="top">
-      <strong>Public task corpus</strong><br>
-      900 provenance-linked task pairs from 252 public GitHub repositories and
-      12 benchmark sources.
-    </td>
-  </tr>
-  <tr>
-    <td width="33%" valign="top">
-      <strong>Strict validation</strong><br>
-      Qualification, scope, fidelity, repeated H/C/R lifecycle, explicit
-      infrastructure failures, and append-only evidence.
-    </td>
-    <td width="33%" valign="top">
-      <strong>Agent-ready interface</strong><br>
-      A typed Python API, the <code>change2task</code> CLI, project Skill,
-      <code>AGENTS.md</code>, and one-command Skill installation.
-    </td>
-    <td width="33%" valign="top">
-      <strong>Release hygiene</strong><br>
-      Portable paths, privacy review, source provenance, pinned-base license
-      inventory, strict schema, and complete checksums.
-    </td>
-  </tr>
-</table>
-
-## Install
-
-### One-command setup: CLI + Agent Skill
+Try the entire construction and verification loop on a small local Git history.
+With [uv](https://docs.astral.sh/uv/), run one command.
 
 ```bash
-curl -fsSL \
-  https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/scripts/install.sh \
-  | bash
+uvx --from git+https://github.com/microsoft/RepoLaunch.git@change2task change2task demo
 ```
 
-This creates an isolated environment under `~/.local/share/change2task`, links
-the CLI into `~/.local/bin`, and installs the Skill under
-`~/.cursor/skills/change2task`. It does not require `sudo`.
+The demo needs no model credentials. It maps a historical fix to a later revision
+and runs each check twice in each state. Only the reconstructed task should fail
+the target check. Regression checks must pass throughout.
 
-### CLI and Python package
+For regular use, install in a Python 3.11+ environment on Linux, macOS or WSL.
 
 ```bash
-python -m pip install \
-  "git+https://github.com/microsoft/RepoLaunch.git@change2task"
+python -m pip install "git+https://github.com/microsoft/RepoLaunch.git@change2task"
 ```
 
-Verify:
+## Launch from Git
+
+In a trusted project with its dependencies installed, run the following from
+the repository root. Replace `HEAD~1` with the commit or merged change to replay.
 
 ```bash
-change2task --help
+change2task launch HEAD~1
 ```
 
-### Clone the standalone branch
+Change2Task extracts the implementation diff, finds candidate checks in changed
+Python test files, and verifies the task in a detached worktree at `HEAD`.
+Use `--dry-run` to inspect the plan. You can supply your own checks for any
+language with `--target` and `--regression`.
+
+Launch tries **Patch Reversal** and **Code Mapping** locally. Add `--agent` to
+allow [Agent Reconstruction](./docs/provider-configuration.md) if both fail.
+Each run writes `case.json` and `outcome.json` under `.change2task/`.
+
+[Launch options and examples](./docs/getting-started.md#launch-from-a-commit) ·
+[Prepared cases](./docs/task-case-schema.md) ·
+[How verification works](./docs/method.md) ·
+[Execution safety](./docs/security-and-trusted-inputs.md)
+
+## Dataset
+
+**[Download code and data (.zip)](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip)** ·
+[Browse the five task families](./data/v1/task_pairs/) ·
+[Dataset guide](./docs/dataset.md)
+
+The public dataset pairs **900 historical tasks** with their modern counterparts
+across **252 repositories**. It covers bug fixing, feature addition, test
+generation, API migration and security repair. Of these pairs, 860 include
+patches and 40 retain references under [upstream terms](./data/v1/THIRD_PARTY_NOTICES.md).
+
+Download a verified copy and browse it locally with the CLI.
 
 ```bash
-git clone --branch change2task --single-branch \
-  https://github.com/microsoft/RepoLaunch.git Change2Task
-cd Change2Task
-python -m pip install -e ".[dev]"
+change2task download-data
+change2task inspect-data --family bug_fix --repo astropy/astropy
 ```
 
-## Install the Agent Skill
+## Agent skills
 
-Install the Change2Task Skill into `~/.cursor/skills/change2task`:
+Install the skill for your coding assistant. Choose one command.
 
 ```bash
-curl -fsSL \
-  https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/scripts/install_skill.sh \
-  | bash
+change2task install-skill codex
+change2task install-skill claude
+change2task install-skill cursor
 ```
 
-The repository also ships the project-local Skill at
-[`.cursor/skills/change2task`](./.cursor/skills/change2task) and a generic
-[`AGENTS.md`](./AGENTS.md), so compatible agents can discover the workflow
-without copying instructions from the README.
+> Use Change2Task to turn the previous commit into a coding task. Show me
+> the selected files and tests, then run the local checks and report the accepted level.
 
-Then ask an agent:
-
-```text
-Use the change2task skill to validate this TaskCase and construct it against
-/path/to/repository. Keep the worktree isolated and report the accepted level
-or explicit terminal failure.
-```
-
-## Quick start
-
-### 1. Generate the strict input schema
-
-```bash
-change2task case-schema --output schemas/task-case.schema.json
-```
-
-### 2. Start from the synthetic example
-
-```bash
-cp examples/task_case.synthetic.json /tmp/my-case.json
-```
-
-Replace the placeholder repository, commits, historical patch, modern behavior
-hosts, allowed paths, target checks, and regression checks.
-
-### 3. Validate without executing repository commands
-
-```bash
-change2task validate-case /tmp/my-case.json
-```
-
-### 4. Construct and verify the task
-
-```bash
-change2task build-case /tmp/my-case.json \
-  --repository-cache /path/to/repository \
-  --output .change2task/outcome.json
-```
-
-The checkout must contain the exact `modern_commit` declared by the case.
-Change2Task creates a detached case-specific worktree and removes it after the
-run unless `--keep-worktree` is requested.
-
-## Construction contract
-
-### L1 · Patch Reversal
-
-Reverse-apply the historical forward patch when it still maps cleanly onto the
-modern revision.
-
-### L2 · Code Mapping
-
-Map a unique historical post-change block back to its pre-change behavior.
-Ambiguous mappings and unsupported pure additions/deletions fail explicitly.
-
-### L3 · Agent Reconstruction
-
-Invoke a pluggable coding-agent backend only after deterministic routes fail.
-The backend edits an isolated worktree and can receive structured feedback from
-failed gates for at most four attempts.
-
-### Shared gates
-
-Every candidate, regardless of level, must pass:
-
-1. clean patch application;
-2. syntax/build qualification;
-3. task-family scope and explicit allowed paths;
-4. six-component source-to-modern fidelity;
-5. repeated healthy/challenge/restored lifecycle validation.
-
-No construction level receives a weaker acceptance definition.
-
-## Public 900-pair corpus
-
-The release lives in [`data/v1`](./data/v1):
-
-```text
-data/v1/
-├── task_pairs/
-│   ├── bug_fix.jsonl                 # 500
-│   ├── feature_addition.jsonl        # 100
-│   ├── test_generation.jsonl         # 100
-│   ├── api_migration.jsonl           # 100
-│   └── security_repair.jsonl         # 100
-├── manifest.json
-├── schema.json
-├── sources.json
-├── repository_licenses.json
-├── AUDIT.md
-├── THIRD_PARTY_NOTICES.md
-└── CHECKSUMS.sha256
-```
-
-- **900/900 unique pair IDs**
-- **252 public repository slugs**
-- **12 public benchmark collections/releases**
-- **860 embedded executable task records**
-- **40 reference-only records gated by upstream licensing or redistribution
-  terms**
-
-The corpus contains task definitions only. It excludes agent answers,
-solved/unsolved outcomes, model identities, prompts and responses, token usage,
-timing, cost, CPU/RSS/disk telemetry, agreement statistics, RQ summaries,
-receipts, and checkpoints.
-
-Validate it:
-
-```bash
-python scripts/validate_public_dataset.py data/v1
-(cd data/v1 && sha256sum -c CHECKSUMS.sha256)
-```
-
-Read the [dataset card](./data/v1/README.md),
-[release audit](./data/v1/AUDIT.md), and
-[third-party notices](./data/v1/THIRD_PARTY_NOTICES.md) before redistribution
-or model training.
-
-## Python API
-
-```python
-from pathlib import Path
-
-from change2task.workflow.construction import CaseBuilder
-from change2task.workflow.ledger import ConstructionLedger
-from change2task.workflow.models import TaskCase
-
-case = TaskCase.model_validate_json(Path("case.json").read_text())
-ledger = ConstructionLedger(Path(".change2task/ledger"))
-
-builder = CaseBuilder(
-    repository_cache=Path("/path/to/repository"),
-    worktrees_root=Path(".change2task/worktrees"),
-    ledger=ledger,
-)
-```
-
-Implement `ConstructionAgentBackend.run(...)` and pass it to `CaseBuilder` to
-use a different L3 coding agent.
-
-## Repository layout
-
-```text
-.
-├── .cursor/skills/change2task/   # Auto-discoverable Agent Skill
-├── .github/workflows/ci.yml      # Method, package, data, and Skill checks
-├── assets/                       # Paper figure used in this README
-├── data/v1/                      # Public 900-pair task corpus
-├── docs/                         # Method, schema, provider, and security docs
-├── examples/                     # Synthetic TaskCase
-├── schemas/                      # Strict TaskCase JSON Schema
-├── scripts/                      # Run, export, validate, and Skill utilities
-├── src/change2task/              # Complete Change2Task implementation
-├── tests/                        # Model-free local Git tests
-├── AGENTS.md
-├── CITATION.cff
-├── Makefile
-└── pyproject.toml
-```
+[Project-level installation](./docs/getting-started.md#agent-skill) ·
+[Skill instructions](./.cursor/skills/change2task/SKILL.md)
 
 ## Development
 
 ```bash
-make install-dev
+git clone --depth 1 --branch change2task --single-branch https://github.com/microsoft/RepoLaunch.git
+cd RepoLaunch
+python -m pip install -e ".[dev]"
 make validate
 ```
 
-Public CI is model-free and network-free after dependency installation. Tests
-use synthetic local Git repositories; the public corpus validator checks
-schema, counts, hashes, patches, provenance, privacy gates, and license gates.
-
-## Security
-
-`TaskCase` is trusted executable input: it can declare commands and environment
-variables. Run third-party cases in a disposable sandbox without production
-credentials. Raw model I/O and command-output capture are disabled by default.
-
-Read [Security and trusted inputs](./docs/security-and-trusted-inputs.md) before
-running external cases.
+This branch contains Change2Task. For the environment setup agent, see
+[RepoLaunch](https://github.com/microsoft/RepoLaunch/tree/main).
+Contributions are welcome through the [contributing guide](./CONTRIBUTING.md).
 
 ## Citation
 
@@ -350,5 +134,5 @@ running external cases.
 
 Change2Task-authored code and metadata are released under the
 [MIT License](./LICENSE). Third-party task material retains its benchmark and
-upstream repository terms; see
+upstream repository terms. See
 [`data/v1/THIRD_PARTY_NOTICES.md`](./data/v1/THIRD_PARTY_NOTICES.md).

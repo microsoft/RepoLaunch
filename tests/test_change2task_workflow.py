@@ -8,6 +8,7 @@ import pytest
 from change2task.workflow.adapters import get_adapter
 from change2task.workflow.construction.agent import ClaudeCodeBackend
 from change2task.workflow.construction.cascade import CaseBuilder
+from change2task.workflow.construction.generation import CodeMapping
 from change2task.workflow.fidelity import compare_patches, compare_profiles
 from change2task.workflow.git_utils import IsolatedWorktree
 from change2task.workflow.ledger import ConstructionLedger
@@ -134,6 +135,33 @@ def test_scope_contracts_are_family_specific() -> None:
     ).passed
 
 
+def test_scope_preserves_dot_prefixes_and_rejects_non_local_paths() -> None:
+    example = Path(__file__).parents[1] / "examples/task_case.synthetic.json"
+    case = TaskCase.model_validate_json(example.read_bytes())
+    case.allowed_paths = ["**"]
+    adapter = get_adapter(case.family)
+    for path in [".github/workflows/job.yml", "./.git/config", "../app.py", "/app.py"]:
+        assert not adapter.scope_report(case, [path]).passed
+    report = adapter.scope_report(case, ["./src/.config.py"])
+    assert report.passed and report.changed_files == ["src/.config.py"]
+
+
+def test_mapping_only_selects_local_regular_files(tmp_path: Path) -> None:
+    root = tmp_path / "checkout"
+    root.mkdir()
+    outside = tmp_path / "outside.py"
+    outside.write_text("x = 1\n")
+    (root / "linked.py").symlink_to(outside)
+    for path in ["../outside.py", str(outside), "linked.py"]:
+        assert CodeMapping._resolve_path(root, path) is None
+    moved = root / "src/lib"
+    moved.mkdir(parents=True)
+    (moved / "linked.py").symlink_to(outside)
+    assert CodeMapping._resolve_path(root, "lib/linked.py") is None
+    (moved / "[id].py").touch()
+    assert CodeMapping._resolve_path(root, "lib/[id].py") == moved / "[id].py"
+
+
 def test_fidelity_uses_paper_weights_and_forward_restoration() -> None:
     report = compare_patches(
         PATCH,
@@ -194,9 +222,12 @@ async def test_untracked_source_files_are_included_in_candidate_diff(
     git(repo, "commit", "-m", "healthy base")
 
     (repo / "new_module.py").write_text("VALUE = 2\n", encoding="utf-8")
+    (repo / ".github").mkdir()
+    (repo / ".github/测试.yml").touch()
     worktree = IsolatedWorktree(repo)
 
     assert "new_module.py" in await worktree.changed_files()
+    assert ".github/测试.yml" in await worktree.changed_files()
     assert "new file mode" in await worktree.diff()
     assert "deleted file mode" in await worktree.reverse_diff()
 

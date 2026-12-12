@@ -296,6 +296,15 @@ class TaskCase(StrictModel):
             raise ValueError("at least one target check is required")
         if not self.regression_checks:
             raise ValueError("at least one regression check is required")
+        if any(check.kind != CheckKind.TARGET for check in self.target_checks):
+            raise ValueError("target_checks must use kind 'target'")
+        if any(check.kind != CheckKind.REGRESSION for check in self.regression_checks):
+            raise ValueError("regression_checks must use kind 'regression'")
+        # Repeated observations are grouped by check_id across both lists.
+        if {c.check_id for c in self.target_checks}.intersection(
+            c.check_id for c in self.regression_checks
+        ):
+            raise ValueError("target_checks and regression_checks must use distinct check IDs")
         check_identity_groups = {
             "source_target_check_ids": self.source_target_check_ids,
             "source_regression_check_ids": self.source_regression_check_ids,

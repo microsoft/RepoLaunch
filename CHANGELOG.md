@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Launch directly from Git history, including first-parent merge diffs, Python
+  test discovery, command overrides and a read-only plan.
+- Bundle the skill with the Python package for Codex, Claude Code and Cursor.
+- Expose the dataset downloader through the CLI and support `python -m change2task`.
+- Reject pytest collection and usage errors as evidence of a reproduced bug.
+- Add a runnable local demonstration, a data browser and a verified download
+  script for the public v1 corpus.
+- Support deterministic construction with `build-case --no-agent`.
+- Preserve protected dot paths and non-ASCII file names in scope checks.
+  Reject ambiguous check identifiers, incorrect check kinds and code mapping
+  through symbolic links.
+- Document replay, per-family verification inputs and patch availability.
+  The five public task files are unchanged.
+
 ## 0.2.0 — 2026-10-09
 
 - Promote Change2Task to a clean standalone repository root.

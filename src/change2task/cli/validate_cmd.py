@@ -7,11 +7,36 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from pydantic import ValidationError
 from rich.console import Console
 
 from change2task.workflow.models import TaskCase
 
 console = Console()
+
+
+def read_case(path: Path) -> TaskCase:
+    """Read one construction input without echoing patches or check environments."""
+    try:
+        content = path.read_bytes()
+        return TaskCase.model_validate_json(content)
+    except OSError as exc:
+        raise typer.BadParameter(str(exc), param_hint="CASE_FILE") from exc
+    except ValidationError as exc:
+        if b'"change2task.public-task-pair.v1"' in content:
+            message = (
+                "This file contains released task pairs. Use 'change2task inspect-data' "
+                "to read them. Construction requires a TaskCase JSON file."
+            )
+        else:
+            errors = exc.errors(include_input=False, include_url=False)
+            message = "\n".join(
+                f"{'.'.join(map(str, error['loc'])) or 'TaskCase'}: {error['msg']}"
+                for error in errors[:5]
+            )
+            if len(errors) > 5:
+                message += f"\n... and {len(errors) - 5} more errors."
+        raise typer.BadParameter(message, param_hint="CASE_FILE") from exc
 
 
 def validate_case(
@@ -27,7 +52,7 @@ def validate_case(
 ) -> None:
     """Validate a TaskCase and print a short, non-executing summary."""
 
-    case = TaskCase.model_validate_json(case_file.read_text(encoding="utf-8"))
+    case = read_case(case_file)
     console.print_json(
         json.dumps(
             {

@@ -189,14 +189,10 @@ class IsolatedWorktree:
 
     async def changed_files(self) -> list[str]:
         await self._intent_to_add_untracked()
-        result = await self.git("diff", "--name-only")
+        result = await self.git("diff", "--name-only", "-z")
         if result.return_code != 0:
             raise RuntimeError(result.stderr.decode(errors="replace"))
-        return sorted(
-            line.strip()
-            for line in result.stdout.decode(errors="replace").splitlines()
-            if line.strip()
-        )
+        return sorted(os.fsdecode(name) for name in result.stdout.split(b"\0") if name)
 
     async def head(self) -> str:
         result = await self.git("rev-parse", "HEAD")

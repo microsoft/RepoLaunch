@@ -44,6 +44,9 @@ Dataset = "https://github.com/microsoft/RepoLaunch/tree/change2task/data/v1"
 [tool.hatch.build.targets.wheel]
 packages = ["src/change2task"]
 
+[tool.hatch.build.targets.wheel.force-include]
+".cursor/skills/change2task" = "change2task/skill"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"

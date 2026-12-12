@@ -44,8 +44,7 @@ LOCKFILE_NAMES = {
 
 
 def _matches(path: str, pattern: str) -> bool:
-    normalized = path.replace("\\", "/").lstrip("./")
-    return fnmatch(normalized, pattern) or PurePosixPath(normalized).match(pattern)
+    return fnmatch(path, pattern) or PurePosixPath(path).match(pattern)
 
 
 class TaskFamilyAdapter(ABC):
@@ -76,14 +75,21 @@ class TaskFamilyAdapter(ABC):
             self,
             f"{phase}_dependency_manifests_allowed",
         )
-        changed = sorted(set(path.replace("\\", "/").lstrip("./") for path in changed_files))
+        # Collapse "./" components while preserving dot-prefixed names such as .github.
+        changed = sorted({str(PurePosixPath(path.replace("\\", "/"))) for path in changed_files})
         forbidden: list[str] = []
         unexpected: list[str] = []
         reasons: list[str] = []
 
         for path in changed:
-            name = PurePosixPath(path).name
-            if any(_matches(path, pattern) for pattern in PROTECTED_PATTERNS):
+            relative = PurePosixPath(path)
+            name = relative.name
+            if (
+                not name
+                or relative.is_absolute()
+                or ".." in relative.parts
+                or any(_matches(path, pattern) for pattern in PROTECTED_PATTERNS)
+            ):
                 forbidden.append(path)
                 continue
             if name in LOCKFILE_NAMES:
