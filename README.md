@@ -137,11 +137,15 @@ make validate
 
 Environment engineering pairs a runnable project with a real developer request and a way to verify the result.
 
-`01` &nbsp;[**RepoLaunch ↗**](https://github.com/microsoft/RepoLaunch/tree/main) &nbsp;·&nbsp; **Build and test**<br>RepoLaunch installs dependencies, builds the project in a container, and records the outcome of each test.
+<p align="center">
+  <a href="https://github.com/microsoft/RepoLaunch/tree/main"><img width="32%" src="./assets/trilogy/repolaunch.svg" alt="Part 1 · RepoLaunch. Build the project in a container and run its tests."></a>
+  <a href="https://github.com/microsoft/RepoLaunch/tree/change2task#how-it-works"><img width="32%" src="./assets/trilogy/change2task.svg" alt="Part 2 · Change2Task · You are here. Turn merged pull requests into verified tasks."></a>
+  <a href="https://github.com/HarminChee/SWE-SessionSift/tree/main#environment-engineering-for-coding-agents"><img width="32%" src="./assets/trilogy/swe-sessionsift.svg" alt="Part 3 · SWE-SessionSift. Build tasks from developer sessions and study agent behavior."></a>
+</p>
 
-`02` &nbsp;[**Change2Task**](https://github.com/microsoft/RepoLaunch/tree/change2task#how-it-works) &nbsp;·&nbsp; **Synthesize tasks**<br>Change2Task turns merged pull requests into verified tasks that can share one environment. One patch recreates the task on a newer revision of the project. A second patch restores the solution.
+**RepoLaunch** builds a testable environment that **Change2Task** can reuse across many pull requests. For each task, one patch recreates the problem on a newer revision and another restores the solution.
 
-`03` &nbsp;[**SWE-SessionSift ↗**](https://github.com/HarminChee/SWE-SessionSift/tree/main#environment-engineering-for-coding-agents) &nbsp;·&nbsp; **Study agents**<br>SWE-SessionSift extracts tasks directly from developer sessions, including code changes, reviews, and diagnoses. [SiftBench](https://github.com/HarminChee/SWE-SessionSift/tree/main#siftbench) compares completion rates when agents receive the same information up front or over several turns.
+**SWE-SessionSift** extracts tasks directly from developer sessions, including code edits, reviews, and diagnoses. The [SiftBench study](https://github.com/HarminChee/SWE-SessionSift/tree/main#siftbench) measures how completion rates change when agents receive the same information up front or over several turns.
 
 ## Citation
 
