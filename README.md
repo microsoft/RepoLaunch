@@ -1,97 +1,112 @@
-<h1 align="center">Change2Task</h1>
-
 <p align="center">
-  <strong>From Repository Changes to Executable Coding Agent Tasks and Environments</strong>
+  <img src="./assets/change2task-wordmark.svg" width="408" alt="Change2Task">
 </p>
 
 <p align="center">
-  <a href="https://arxiv.org/abs/2607.28591"><img alt="arXiv 2607.28591" src="https://img.shields.io/badge/arXiv-2607.28591-b31b1b?logo=arxiv"></a>
-  <a href="#dataset"><img alt="900 public task pairs" src="https://img.shields.io/badge/Dataset-900_pairs-0969da"></a>
-  <a href="https://github.com/microsoft/RepoLaunch/actions/workflows/ci.yml?query=branch%3Achange2task"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/microsoft/RepoLaunch/ci.yml?branch=change2task&amp;label=CI"></a>
-  <a href="./LICENSE"><img alt="Code license MIT" src="https://img.shields.io/badge/Code-MIT-238636"></a>
+  <strong>Turn merged pull requests into executable tasks for coding agents.</strong>
 </p>
 
 <p align="center">
-  <a href="#quickstart">Quickstart</a> ·
-  <a href="#launch-from-git">Launch from Git</a> ·
+  <a href="https://arxiv.org/abs/2607.28591"><img alt="Paper on arXiv" src="https://img.shields.io/badge/arXiv-2607.28591-B23A48?style=flat-square&amp;labelColor=253447"></a>
+  <a href="#dataset"><img alt="Dataset with 900 task pairs" src="https://img.shields.io/badge/dataset-900_pairs-0969DA?style=flat-square&amp;labelColor=253447"></a>
+  <a href="https://github.com/microsoft/RepoLaunch/actions/workflows/ci.yml?query=branch%3Achange2task"><img alt="Change2Task CI" src="https://img.shields.io/github/actions/workflow/status/microsoft/RepoLaunch/ci.yml?branch=change2task&amp;label=CI&amp;style=flat-square&amp;labelColor=253447"></a>
+</p>
+
+<p align="center">
+  <a href="#launch-from-git">Launch</a> ·
   <a href="#dataset">Dataset</a> ·
-  <a href="#agent-skills">Agent skills</a> ·
-  <a href="./docs/getting-started.md#python-api">Python API</a> ·
-  <a href="#citation">Citation</a>
-</p>
-
-**Change2Task turns merged pull requests into executable tasks for coding agents.**
-It recreates a past maintenance problem on a working revision of the same repository,
-so many tasks can share one environment. Each accepted task includes a patch to
-recreate the problem and a second patch to restore the original behavior.
-
-<p align="center">
-  <a href="./docs/method.md"><img src="./assets/change2task-workflow.png" alt="Change2Task workflow from the paper. A historical pull request and a healthy revision feed three reconstruction levels, followed by lifecycle, scope and fidelity checks." width="100%"></a>
+  <a href="#agent-skills">Skills</a> ·
+  <a href="./docs/getting-started.md#python-api">API</a> ·
+  <a href="https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip"><strong>↓ Download</strong></a>
 </p>
 
 ## Quickstart
 
-Try the entire construction and verification loop on a small local Git history.
-With [uv](https://docs.astral.sh/uv/), run one command.
+Run the local demo with [uv](https://docs.astral.sh/uv/) and Git. No API key required.
 
 ```bash
 uvx --from git+https://github.com/microsoft/RepoLaunch.git@change2task change2task demo
 ```
 
-The demo needs no model credentials. It maps a historical fix to a later revision
-and runs each check twice in each state. Only the reconstructed task should fail
-the target check. Regression checks must pass throughout.
+The demo repo has a one-line fix for a pricing bug. A later commit adds a docstring,
+so `git apply -R` fails. Change2Task locates the line on the new revision and recreates
+the bug while keeping the docstring.
 
-For regular use, install in a Python 3.11+ environment on Linux, macOS or WSL.
+```diff
+-    return default if override is None else override
++    return override or default
+```
+
+```text
+            Healthy  Task  Restored
+Target      PASS     FAIL  PASS
+Regression  PASS     PASS  PASS
+```
+
+**Why the `FAIL`?** On the task revision, `price(0)` returns `10`. Restoring the fix brings it
+back to `0`. The regression test passes throughout. Both checks run twice per state.
+
+[Replay the demo](./docs/getting-started.md#save-and-replay-the-demo) · [Verification rules](./docs/method.md#shared-gates)
+
+## Launch from Git
+
+Install in a Python 3.11+ environment on Linux, macOS or WSL.
 
 ```bash
 python -m pip install "git+https://github.com/microsoft/RepoLaunch.git@change2task"
 ```
 
-## Launch from Git
-
-In a trusted project with its dependencies installed, run the following from
-the repository root. Replace `HEAD~1` with the commit or merged change to replay.
+At the root of a trusted repository with its dependencies installed, preview a change and then build the task.
 
 ```bash
+change2task launch HEAD~1 --dry-run
 change2task launch HEAD~1
 ```
 
-Change2Task extracts the implementation diff, finds candidate checks in changed
-Python test files, and verifies the task in a detached worktree at `HEAD`.
-Use `--dry-run` to inspect the plan. You can supply your own checks for any
-language with `--target` and `--regression`.
+Replace `HEAD~1` with a commit or merge in the project's history. Change2Task
+selects checks from changed Python test files and runs them on `HEAD` in a
+detached Git worktree. For other languages, supply
+[`--target` and `--regression`](./docs/getting-started.md#how-launch-chooses-the-inputs).
 
-Launch tries **Patch Reversal** and **Code Mapping** locally. Add `--agent` to
-allow [Agent Reconstruction](./docs/provider-configuration.md) if both fail.
-Each run writes `case.json` and `outcome.json` under `.change2task/`.
+A dry run prints the plan. A full run writes `case.json` and `outcome.json`
+under `.change2task/`. An accepted outcome includes both the task patch and the restoration patch.
 
-[Launch options and examples](./docs/getting-started.md#launch-from-a-commit) ·
-[Prepared cases](./docs/task-case-schema.md) ·
-[How verification works](./docs/method.md) ·
-[Execution safety](./docs/security-and-trusted-inputs.md)
+[Launch guide](./docs/getting-started.md#launch-from-a-commit) · [Python API](./docs/getting-started.md#python-api) · [Prepared cases](./docs/task-case-schema.md) · [Execution safety](./docs/security-and-trusted-inputs.md)
+
+## How it works
+
+Change2Task can build many tasks in one working environment. It first tries
+**patch reversal**, then **code mapping** when the surrounding code has changed.
+Add [`--agent`](./docs/provider-configuration.md) to enable **agent reconstruction**
+if both local methods fail. All three routes share the same verification checks.
+
+[![Change2Task pipeline from the paper. A historical PR and a maintained revision feed three reconstruction routes, followed by lifecycle, scope and fidelity checks.](./assets/change2task-workflow.png)](./assets/change2task-workflow.png)
+
+[Read the paper](https://arxiv.org/abs/2607.28591) · [Construction and verification](./docs/method.md)
 
 ## Dataset
 
-**[Download code and data (.zip)](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip)** ·
-[Browse the five task families](./data/v1/task_pairs/) ·
-[Dataset guide](./docs/dataset.md)
-
-The public dataset pairs **900 historical tasks** with their modern counterparts
-across **252 repositories**. It covers bug fixing, feature addition, test
-generation, API migration and security repair. Of these pairs, 860 include
-patches and 40 retain references under [upstream terms](./data/v1/THIRD_PARTY_NOTICES.md).
-
-Download a verified copy and browse it locally with the CLI.
+Each of the **900 pairs** links a historical task to its reconstruction. The dataset
+covers **252 repositories** across bug fixing, feature addition, test generation,
+API migration and security repair.
+[Download code and data (.zip)](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip)
+or use the CLI to fetch the dataset alone.
 
 ```bash
 change2task download-data
-change2task inspect-data --family bug_fix --repo astropy/astropy
+change2task inspect-data \
+  --family bug_fix \
+  --repo astropy/astropy
 ```
+
+**860 pairs** include patches. The other 40 provide upstream references under
+their [original license terms](./data/v1/THIRD_PARTY_NOTICES.md).
+
+[Browse task files](./data/v1/task_pairs/) · [Dataset guide](./docs/dataset.md) · [JSON schema](./data/v1/schema.json)
 
 ## Agent skills
 
-Install the skill for your coding assistant. Choose one command.
+Choose your assistant, install the skill, then start a new session.
 
 ```bash
 change2task install-skill codex
@@ -102,33 +117,42 @@ change2task install-skill cursor
 > Use Change2Task to turn the previous commit into a coding task. Show me
 > the selected files and tests, then run the local checks and report the accepted level.
 
-[Project-level installation](./docs/getting-started.md#agent-skill) ·
-[Skill instructions](./.cursor/skills/change2task/SKILL.md)
+[Project-local installation](./docs/getting-started.md#agent-skill) · [Skill instructions](./.cursor/skills/change2task/SKILL.md)
 
 ## Development
 
 ```bash
-git clone --depth 1 --branch change2task --single-branch https://github.com/microsoft/RepoLaunch.git
+git clone --depth 1 --branch change2task \
+  https://github.com/microsoft/RepoLaunch.git
 cd RepoLaunch
 python -m pip install -e ".[dev]"
 make validate
 ```
 
-This branch contains Change2Task. For the environment setup agent, see
-[RepoLaunch](https://github.com/microsoft/RepoLaunch/tree/main).
-Contributions are welcome through the [contributing guide](./CONTRIBUTING.md).
+[Contributing](./CONTRIBUTING.md) · [Changelog](./CHANGELOG.md) · [RepoLaunch environment setup agent](https://github.com/microsoft/RepoLaunch/tree/main)
 
 ## Citation
 
+[**Change2Task: From Repository Changes to Executable Coding Agent Tasks and Environments**](https://arxiv.org/abs/2607.28591)
+
+<details>
+<summary>Show BibTeX</summary>
+
 ```bibtex
 @article{qi2026change2task,
-  title   = {Change2Task: From Repository Changes to Executable Coding Agent Tasks and Environments},
-  author  = {Haomin Qi and Xingliang Wang and Xuanqi Gao and Baihui Sang and Xin Zhang and Minghua Ma and Pengfei Gao and Yu Kang and Qingwei Lin and Saravan Rajmohan and Dongmei Zhang and Qi Zhang},
+  title   = {{Change2Task}: From Repository Changes to Executable
+             Coding Agent Tasks and Environments},
+  author  = {Haomin Qi and Xingliang Wang and Xuanqi Gao and
+             Baihui Sang and Xin Zhang and Minghua Ma and Pengfei Gao and
+             Yu Kang and Qingwei Lin and Saravan Rajmohan and Dongmei Zhang and
+             Qi Zhang},
   journal = {arXiv preprint arXiv:2607.28591},
   year    = {2026},
   url     = {https://arxiv.org/abs/2607.28591}
 }
 ```
+
+</details>
 
 ## License
 
