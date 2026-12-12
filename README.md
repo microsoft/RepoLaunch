@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://arxiv.org/abs/2607.28591"><img alt="Paper on arXiv" src="https://img.shields.io/badge/arXiv-2607.28591-B23A48?style=flat-square&amp;labelColor=253447"></a>
-  <a href="./datasets/"><img alt="Dataset with 900 task pairs" src="https://img.shields.io/badge/dataset-900_pairs-0969DA?style=flat-square&amp;labelColor=253447"></a>
+  <a href="https://huggingface.co/datasets/HarminChee/Change2Task"><img alt="Change2Task on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-FFD21E?style=flat-square&amp;logo=huggingface&amp;labelColor=253447"></a>
   <a href="https://github.com/microsoft/RepoLaunch/actions/workflows/ci.yml?query=branch%3Achange2task"><img alt="Change2Task CI" src="https://img.shields.io/github/actions/workflow/status/microsoft/RepoLaunch/ci.yml?branch=change2task&amp;label=CI&amp;style=flat-square&amp;labelColor=253447"></a>
 </p>
 
@@ -86,11 +86,12 @@ if both local methods fail. All three routes share the same verification checks.
 
 ## Dataset
 
+[**Preview on Hugging Face**](https://huggingface.co/datasets/HarminChee/Change2Task/viewer/default/test) · [Download Parquet](https://huggingface.co/datasets/HarminChee/Change2Task/resolve/main/data/change2task-v1.parquet?download=true) · [JSONL by family](https://huggingface.co/datasets/HarminChee/Change2Task/tree/main/datasets/task_pairs)
+
 Each of the [**900 pairs**](./datasets/) links a historical task to its reconstruction. The dataset
 covers **252 repositories** across bug fixing, feature addition, test generation,
 API migration and security repair.
-[Download code and data (.zip)](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip)
-or use the CLI to fetch the dataset alone.
+Use the CLI to download the original JSONL files and inspect a repository.
 
 ```bash
 change2task download-data
@@ -102,7 +103,7 @@ change2task inspect-data \
 **860 pairs** include patches. The other 40 provide upstream references under
 their [original license terms](./datasets/THIRD_PARTY_NOTICES.md).
 
-[Browse task files](./datasets/task_pairs/) · [Dataset guide](./docs/dataset.md) · [JSON schema](./datasets/schema.json)
+[Code and data (.zip)](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip) · [Browse on GitHub](./datasets/task_pairs/) · [Dataset guide](./docs/dataset.md) · [JSON schema](./datasets/schema.json)
 
 ## Agent skills
 

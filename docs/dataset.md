@@ -9,6 +9,24 @@ uncompressed.
 
 ## Choose a download
 
+### Hugging Face
+
+[Preview and filter the pairs](https://huggingface.co/datasets/HarminChee/Change2Task/viewer/default/test) · [Download Parquet](https://huggingface.co/datasets/HarminChee/Change2Task/resolve/main/data/change2task-v1.parquet?download=true) · [Dataset card](https://huggingface.co/datasets/HarminChee/Change2Task)
+
+With the Hugging Face `datasets` package installed, load all 900 pairs in one split.
+
+```python
+from datasets import load_dataset
+
+pairs = load_dataset("HarminChee/Change2Task", split="test")
+print(pairs[0]["repo"], pairs[0]["task_statement"])
+```
+
+The Parquet view adds `repo`, `task_statement` and `artifact_availability` for
+filtering. It shows one example per family first. Match records across formats
+by `pair_id`. The [original JSONL files](https://huggingface.co/datasets/HarminChee/Change2Task/tree/main/datasets/task_pairs)
+preserve the field layout and ordering of the GitHub release.
+
 ### Code and dataset together
 
 [**Download the Change2Task branch ZIP**](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip)
