@@ -1,86 +1,184 @@
-<h1 align="center"> 🚀 RepoLaunch Agent </h1>
-
 <p align="center">
-  <a href="https://arxiv.org/abs/2603.05026"><img alt="paper" src="https://img.shields.io/badge/ArXiv-%23B31B1B?style=for-the-badge&logo=arXiv"></a>&nbsp;
-  <a href="https://pypi.org/project/repolaunch/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/repolaunch?style=for-the-badge&amp;logo=pypi&amp;logoColor=white"></a>
-  <br>
-  <a href="https://repolaunch.github.io/"><img alt="Website" src="https://img.shields.io/badge/%20-WEBPAGE-D2B46F?style=for-the-badge&amp;logo=readthedocs&amp;logoColor=white&amp;labelColor=343A40"></a>&nbsp;
-  <a href="https://github.com/microsoft/RepoLaunch/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/SWE-bench/SWE-bench?style=for-the-badge"></a>
+  <img src="./assets/change2task-wordmark.svg" width="408" alt="Change2Task">
 </p>
 
 <p align="center">
-  <em>Turning Any Codebase into Testable Sandbox Environment</em>
+  <strong>Turn merged pull requests into executable tasks for coding agents.</strong><br>
+  <sub>Part 2 of Microsoft’s <a href="#environment-engineering-for-coding-agents"><strong>Environment Engineering for Coding Agents</strong></a> trilogy</sub>
 </p>
 
-RepoLaunch is the **first** agentic SWE tool for repository build and test management across programming languages and operating systems. Given a code repository, RepoLaunch can:
-- Install all dependencies and build the repository, delivered as a docker image, with docker image layer info collected for Dockerfile reconstruction;
-- Organize the command to rebuild the repository inside a container after repo modifications;
-- Organize command to test the repository, write a parser to parse test output into structured testcase-status mapping, and optionally find per-testcase running command.
+<p align="center">
+  <a href="https://arxiv.org/abs/2607.28591"><img alt="Paper on arXiv" src="https://img.shields.io/badge/arXiv-2607.28591-B23A48?style=flat-square&amp;labelColor=253447"></a>
+  <a href="https://huggingface.co/datasets/HarminChee/Change2Task"><img alt="Change2Task on Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-FFD21E?style=flat-square&amp;logo=huggingface&amp;labelColor=253447"></a>
+  <a href="https://github.com/microsoft/RepoLaunch/actions/workflows/ci.yml?query=branch%3Achange2task"><img alt="Change2Task CI" src="https://img.shields.io/github/actions/workflow/status/microsoft/RepoLaunch/ci.yml?branch=change2task&amp;label=CI&amp;style=flat-square&amp;labelColor=253447"></a>
+</p>
 
-RepoLaunch now supports:
-- All mainstram languages : C, C++, C#, Python, Java, Node.js (JS & TS), Go, Rust.
-- Building on linux images, android images, windows images.
+<p align="center">
+  <a href="#launch-from-git">Launch</a> ·
+  <a href="#dataset">Dataset</a> ·
+  <a href="#agent-skills">Skills</a> ·
+  <a href="./docs/getting-started.md#python-api">API</a> ·
+  <a href="https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip"><strong>↓ Download</strong></a>
+</p>
 
-## Notifications
-**[25/Sep/2026]** Congratulations! RepoLaunch is accepted as a poster paper by **NeurIPS 2026 Main Conference**!
+## <img src="./assets/icons/quickstart.svg" width="32" alt="">Quickstart
 
-**[20/Aug/2026]** Proposed the memory-aware solution to reuse existing successful results of RepoLaunch to build&test the different commits of the same repo. See [Development.md](https://github.com/microsoft/RepoLaunch/blob/main/docs/Development.md#reuse-repolaunch-results-for-different-commits-of-the-same-repo). This solution is especially useful to create multiple task instances from different issues of the same repo. Experiments on building executable envs for 856 GitHub issues from 93 repos show >= 98% success, with 82% savings on LM API cost and 78% savings on Docker image storage space.
+Run the local demo with [uv](https://docs.astral.sh/uv/) and Git. No API key required.
 
-**[28/Mar/2026]**
+```bash
+uvx --from git+https://github.com/microsoft/RepoLaunch.git@change2task change2task demo
+```
 
-RepoLaunch now uses LiteLLM to:
-  - ensure compatibility with all mainstream LLM providers
-  - enable local LLM deployment for agentic training (RFT, RL) based on launch results
+The demo repo has a one-line fix for a pricing bug. A later commit adds a docstring,
+so `git apply -R` fails. Change2Task locates the line on the new revision and recreates
+the bug while keeping the docstring.
 
-RepoLaunch now still uses traditional Thought-Action format for agent actions, because
-  - We find that many smaller open-source LMs cannot handle tool call field well.
-  - Thought Action in pure text content field ensures best compatibility and feasibility for smaller open-source LMs.
+```diff
+-    return default if override is None else override
++    return override or default
+```
 
-**[01/Mar/2026]** Thanks [GLM-5 Foundation Model](https://arxiv.org/pdf/2602.15763) for using RepoLaunch to create executable environment for agentic RL!
+```text
+            Healthy  Task  Restored
+Target      PASS     FAIL  PASS
+Regression  PASS     PASS  PASS
+```
 
-## Launch your Repository
+**Why the `FAIL`?** On the task revision, `price(0)` returns `10`. Restoring the fix brings it
+back to `0`. The regression test passes throughout. Both checks run twice per state.
 
-To run RepoLaunch agent to launch your repository, please refer to [Development.md](https://github.com/microsoft/RepoLaunch/blob/main/docs/Development.md).
+[Replay the demo](./docs/getting-started.md#save-and-replay-the-demo) · [Verification rules](./docs/method.md#shared-gates)
 
-Trajectory & result demos of RepoLaunch agent: [RepoLaunch-Trajectory-Archive](https://github.com/SWE-bench-Live/RepoLaunch-trajectory-archive).
+## <img src="./assets/trilogy.svg" width="32" alt="">Environment Engineering for Coding Agents
 
-The basic workflow of RepoLaunch agent is as follows:
+Environment engineering pairs a runnable project with a real developer request and a way to verify the result.
 
-![RepoLaunch Workflow](https://raw.githubusercontent.com/microsoft/RepoLaunch/main/docs/assets/1.png)
+<p align="center">
+  <a href="https://github.com/microsoft/RepoLaunch/tree/main"><img width="32%" src="./assets/trilogy/repolaunch.svg" alt="Part 1 · RepoLaunch. Build the project in a container and run its tests."></a>
+  <a href="https://github.com/microsoft/RepoLaunch/tree/change2task#how-it-works"><img width="32%" src="./assets/trilogy/change2task.svg" alt="Part 2 · Change2Task · You are here. Turn merged pull requests into verified tasks."></a>
+  <a href="https://github.com/HarminChee/SWE-SessionSift/tree/main#environment-engineering-for-coding-agents"><img width="32%" src="./assets/trilogy/swe-sessionsift.svg" alt="Part 3 · SWE-SessionSift. Build tasks from developer sessions and study agent behavior."></a>
+</p>
 
-## Contributing
+**RepoLaunch** builds a testable environment that **Change2Task** can reuse across many pull requests. For each task, one patch recreates the problem on a newer revision and another restores the solution.
 
-### Contributing to RepoLaunch Source Codes
+**SWE-SessionSift** extracts tasks directly from developer sessions, including code edits, reviews, and diagnoses. The [SiftBench study](https://github.com/HarminChee/SWE-SessionSift/tree/main#siftbench) measures how completion rates change when agents receive the same information up front or over several turns.
 
-Please refer to [CONTRIBUTING.md::Contributing to RepoLaunch Source Codes](https://github.com/microsoft/RepoLaunch/blob/main/CONTRIBUTING.md#contributing-to-repolaunch-source-codes).
+## <img src="./assets/icons/git.svg" width="32" alt="">Launch from Git
 
-### Use RepoLaunch to Create New Software Engineering Benchmarks
+Install in a Python 3.11+ environment on Linux, macOS or WSL.
 
-So far the major contribution of RepoLaunch is to build execution environment for [SWE-bench-Live](https://github.com/microsoft/SWE-bench-Live), where the creation of SWE-tasks is based purely on scraping GitHub issues and PRs. Now SWE-bench-Live datasets have been used for benchmarking of LLMs and coding agents, and agentic training (SFT/RL) of code LMs. 
+```bash
+python -m pip install "git+https://github.com/microsoft/RepoLaunch.git@change2task"
+```
 
-We encourage new research projects to design new kinds of SWE-tasks for LLM benchmarking and training, with task creation automated by RepoLaunch.
+At the root of a trusted repository with its dependencies installed, preview a change and then build the task.
 
-![RepoLaunch automated SWE dataset creation](https://raw.githubusercontent.com/microsoft/RepoLaunch/main/docs/assets/2.png)
+```bash
+change2task launch HEAD~1 --dry-run
+change2task launch HEAD~1
+```
 
-### Improve Agentic Repository Build and Management Task based on RepoLaunch
+Replace `HEAD~1` with a commit or merge in the project's history. Change2Task
+selects checks from changed Python test files and runs them on `HEAD` in a
+detached Git worktree. For other languages, supply
+[`--target` and `--regression`](./docs/getting-started.md#how-launch-chooses-the-inputs).
 
-Please refer to [CONTRIBUTING.md::Future Directions to Study](https://github.com/microsoft/RepoLaunch/blob/main/CONTRIBUTING.md#future-directions-to-study).
+A dry run prints the plan. A full run writes `case.json` and `outcome.json`
+under `.change2task/`. An accepted outcome includes both the task patch and the restoration patch.
 
-## Citations
+[Launch guide](./docs/getting-started.md#launch-from-a-commit) · [Python API](./docs/getting-started.md#python-api) · [Prepared cases](./docs/task-case-schema.md) · [Execution safety](./docs/security-and-trusted-inputs.md)
+
+## <img src="./assets/icons/workflow.svg" width="32" alt="">How it works
+
+Change2Task can build many tasks in one working environment. It first tries
+**patch reversal**, then **code mapping** when the surrounding code has changed.
+Add [`--agent`](./docs/provider-configuration.md) to enable **agent reconstruction**
+if both local methods fail. All three routes share the same verification checks.
+
+[![Change2Task pipeline from the paper. A historical PR and a maintained revision feed three reconstruction routes, followed by lifecycle, scope and fidelity checks.](./assets/change2task-workflow.png)](./assets/change2task-workflow.png)
+
+[Read the paper](https://arxiv.org/abs/2607.28591) · [Construction and verification](./docs/method.md)
+
+## <img src="./assets/icons/dataset.svg" width="32" alt="">Dataset
+
+[**Preview on Hugging Face**](https://huggingface.co/datasets/HarminChee/Change2Task/viewer/default/test) · [Download Parquet](https://huggingface.co/datasets/HarminChee/Change2Task/resolve/main/data/change2task-v1.parquet?download=true) · [JSONL by family](https://huggingface.co/datasets/HarminChee/Change2Task/tree/main/datasets/task_pairs)
+
+Each of the [**900 pairs**](./datasets/) links a historical task to its reconstruction. The dataset
+covers **252 repositories** across bug fixing, feature addition, test generation,
+API migration and security repair.
+Use the CLI to download the original JSONL files and inspect a repository.
+
+```bash
+change2task download-data
+change2task inspect-data \
+  --family bug_fix \
+  --repo astropy/astropy
+```
+
+**860 pairs** include patches. The other 40 provide upstream references under
+their [original license terms](./datasets/THIRD_PARTY_NOTICES.md).
+
+[Code and data (.zip)](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip) · [Browse on GitHub](./datasets/task_pairs/) · [Dataset guide](./docs/dataset.md) · [JSON schema](./datasets/schema.json)
+
+## <img src="./assets/icons/skills.svg" width="32" alt="">Agent skills
+
+Choose your assistant, install the skill, then start a new session.
+
+```bash
+change2task install-skill codex
+change2task install-skill claude
+change2task install-skill cursor
+```
+
+> Use Change2Task to turn the previous commit into a coding task. Show me
+> the selected files and tests, then run the local checks and report the accepted level.
+
+[Project-local installation](./docs/getting-started.md#agent-skill) · [Skill instructions](./.cursor/skills/change2task/SKILL.md)
+
+## <img src="./assets/icons/development.svg" width="32" alt="">Development
+
+```bash
+git clone --depth 1 --branch change2task \
+  https://github.com/microsoft/RepoLaunch.git
+cd RepoLaunch
+python -m pip install -e ".[dev]"
+make validate
+```
+
+[Contributing](./CONTRIBUTING.md) · [Changelog](./CHANGELOG.md)
+
+## <img src="./assets/icons/citation.svg" width="32" alt="">Citation
+
+[**Change2Task: From Repository Changes to Executable Coding Agent Tasks and Environments**](https://arxiv.org/abs/2607.28591)
+
+<details>
+<summary>Show BibTeX</summary>
 
 ```bibtex
-@article{li2026repolaunch,
-  title={RepoLaunch: Automating Build and Management of Code Repositories across Languages and Platforms},
-  author={Kenan Li and Rongzhi Li and Linghao Zhang and Qirui Jin and Liao Zhu and Xiaosong Huang and Geng Zhang and Yikai Zhang and Shilin He and Chengxing Xie and Xin Zhang and Zijian Jin and Bowen Li and Chaoyun Zhang and Yu Kang and Yufan Huang and Elsie Nallipogu and Saravan Rajmohan and Qingwei Lin and Dongmei Zhang},
-  journal={arXiv preprint arXiv:2603.05026},
-  year={2026}
+@article{qi2026change2task,
+  title   = {{Change2Task}: From Repository Changes to Executable
+             Coding Agent Tasks and Environments},
+  author  = {Haomin Qi and Xingliang Wang and Xuanqi Gao and
+             Baihui Sang and Xin Zhang and Minghua Ma and Pengfei Gao and
+             Yu Kang and Qingwei Lin and Saravan Rajmohan and Dongmei Zhang and
+             Qi Zhang},
+  journal = {arXiv preprint arXiv:2607.28591},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2607.28591}
 }
 ```
 
-## Trademarks
+</details>
 
-This project may contain trademarks or logos for projects, products, or services. Authorized use of Microsoft
-trademarks or logos is subject to and must follow
-[Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/legal/intellectualproperty/trademarks/usage/general).
-Use of Microsoft trademarks or logos in modified versions of this project must not cause confusion or imply Microsoft sponsorship.
-Any use of third-party trademarks or logos are subject to those third-party's policies.
+## <img src="./assets/icons/license.svg" width="32" alt="">License
+
+Change2Task-authored code and metadata are released under the
+[MIT License](./LICENSE). Third-party task material retains its benchmark and
+upstream repository terms. See
+[`datasets/THIRD_PARTY_NOTICES.md`](./datasets/THIRD_PARTY_NOTICES.md).
+
+---
+
+<p align="center">
+  <a href="#quickstart">↑ Quickstart</a> &nbsp; · &nbsp; <a href="#dataset">Dataset</a> &nbsp; · &nbsp; <a href="https://arxiv.org/abs/2607.28591">Paper</a>
+</p>
