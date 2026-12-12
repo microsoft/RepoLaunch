@@ -21,7 +21,7 @@
   <a href="https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip"><strong>↓ Download</strong></a>
 </p>
 
-## Quickstart
+## <img src="./assets/icons/quickstart.svg" width="32" alt="">Quickstart
 
 Run the local demo with [uv](https://docs.astral.sh/uv/) and Git. No API key required.
 
@@ -49,7 +49,21 @@ back to `0`. The regression test passes throughout. Both checks run twice per st
 
 [Replay the demo](./docs/getting-started.md#save-and-replay-the-demo) · [Verification rules](./docs/method.md#shared-gates)
 
-## Launch from Git
+## <img src="./assets/trilogy.svg" width="32" alt="">Environment Engineering for Coding Agents
+
+Environment engineering pairs a runnable project with a real developer request and a way to verify the result.
+
+<p align="center">
+  <a href="https://github.com/microsoft/RepoLaunch/tree/main"><img width="32%" src="./assets/trilogy/repolaunch.svg" alt="Part 1 · RepoLaunch. Build the project in a container and run its tests."></a>
+  <a href="https://github.com/microsoft/RepoLaunch/tree/change2task#how-it-works"><img width="32%" src="./assets/trilogy/change2task.svg" alt="Part 2 · Change2Task · You are here. Turn merged pull requests into verified tasks."></a>
+  <a href="https://github.com/HarminChee/SWE-SessionSift/tree/main#environment-engineering-for-coding-agents"><img width="32%" src="./assets/trilogy/swe-sessionsift.svg" alt="Part 3 · SWE-SessionSift. Build tasks from developer sessions and study agent behavior."></a>
+</p>
+
+**RepoLaunch** builds a testable environment that **Change2Task** can reuse across many pull requests. For each task, one patch recreates the problem on a newer revision and another restores the solution.
+
+**SWE-SessionSift** extracts tasks directly from developer sessions, including code edits, reviews, and diagnoses. The [SiftBench study](https://github.com/HarminChee/SWE-SessionSift/tree/main#siftbench) measures how completion rates change when agents receive the same information up front or over several turns.
+
+## <img src="./assets/icons/git.svg" width="32" alt="">Launch from Git
 
 Install in a Python 3.11+ environment on Linux, macOS or WSL.
 
@@ -74,7 +88,7 @@ under `.change2task/`. An accepted outcome includes both the task patch and the 
 
 [Launch guide](./docs/getting-started.md#launch-from-a-commit) · [Python API](./docs/getting-started.md#python-api) · [Prepared cases](./docs/task-case-schema.md) · [Execution safety](./docs/security-and-trusted-inputs.md)
 
-## How it works
+## <img src="./assets/icons/workflow.svg" width="32" alt="">How it works
 
 Change2Task can build many tasks in one working environment. It first tries
 **patch reversal**, then **code mapping** when the surrounding code has changed.
@@ -85,7 +99,7 @@ if both local methods fail. All three routes share the same verification checks.
 
 [Read the paper](https://arxiv.org/abs/2607.28591) · [Construction and verification](./docs/method.md)
 
-## Dataset
+## <img src="./assets/icons/dataset.svg" width="32" alt="">Dataset
 
 [**Preview on Hugging Face**](https://huggingface.co/datasets/HarminChee/Change2Task/viewer/default/test) · [Download Parquet](https://huggingface.co/datasets/HarminChee/Change2Task/resolve/main/data/change2task-v1.parquet?download=true) · [JSONL by family](https://huggingface.co/datasets/HarminChee/Change2Task/tree/main/datasets/task_pairs)
 
@@ -106,7 +120,7 @@ their [original license terms](./datasets/THIRD_PARTY_NOTICES.md).
 
 [Code and data (.zip)](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip) · [Browse on GitHub](./datasets/task_pairs/) · [Dataset guide](./docs/dataset.md) · [JSON schema](./datasets/schema.json)
 
-## Agent skills
+## <img src="./assets/icons/skills.svg" width="32" alt="">Agent skills
 
 Choose your assistant, install the skill, then start a new session.
 
@@ -121,7 +135,7 @@ change2task install-skill cursor
 
 [Project-local installation](./docs/getting-started.md#agent-skill) · [Skill instructions](./.cursor/skills/change2task/SKILL.md)
 
-## Development
+## <img src="./assets/icons/development.svg" width="32" alt="">Development
 
 ```bash
 git clone --depth 1 --branch change2task \
@@ -133,21 +147,7 @@ make validate
 
 [Contributing](./CONTRIBUTING.md) · [Changelog](./CHANGELOG.md)
 
-## <img src="./assets/trilogy.svg" width="32" alt="">Environment Engineering for Coding Agents
-
-Environment engineering pairs a runnable project with a real developer request and a way to verify the result.
-
-<p align="center">
-  <a href="https://github.com/microsoft/RepoLaunch/tree/main"><img width="32%" src="./assets/trilogy/repolaunch.svg" alt="Part 1 · RepoLaunch. Build the project in a container and run its tests."></a>
-  <a href="https://github.com/microsoft/RepoLaunch/tree/change2task#how-it-works"><img width="32%" src="./assets/trilogy/change2task.svg" alt="Part 2 · Change2Task · You are here. Turn merged pull requests into verified tasks."></a>
-  <a href="https://github.com/HarminChee/SWE-SessionSift/tree/main#environment-engineering-for-coding-agents"><img width="32%" src="./assets/trilogy/swe-sessionsift.svg" alt="Part 3 · SWE-SessionSift. Build tasks from developer sessions and study agent behavior."></a>
-</p>
-
-**RepoLaunch** builds a testable environment that **Change2Task** can reuse across many pull requests. For each task, one patch recreates the problem on a newer revision and another restores the solution.
-
-**SWE-SessionSift** extracts tasks directly from developer sessions, including code edits, reviews, and diagnoses. The [SiftBench study](https://github.com/HarminChee/SWE-SessionSift/tree/main#siftbench) measures how completion rates change when agents receive the same information up front or over several turns.
-
-## Citation
+## <img src="./assets/icons/citation.svg" width="32" alt="">Citation
 
 [**Change2Task: From Repository Changes to Executable Coding Agent Tasks and Environments**](https://arxiv.org/abs/2607.28591)
 
@@ -170,9 +170,15 @@ Environment engineering pairs a runnable project with a real developer request a
 
 </details>
 
-## License
+## <img src="./assets/icons/license.svg" width="32" alt="">License
 
 Change2Task-authored code and metadata are released under the
 [MIT License](./LICENSE). Third-party task material retains its benchmark and
 upstream repository terms. See
 [`datasets/THIRD_PARTY_NOTICES.md`](./datasets/THIRD_PARTY_NOTICES.md).
+
+---
+
+<p align="center">
+  <a href="#quickstart">↑ Quickstart</a> &nbsp; · &nbsp; <a href="#dataset">Dataset</a> &nbsp; · &nbsp; <a href="https://arxiv.org/abs/2607.28591">Paper</a>
+</p>
