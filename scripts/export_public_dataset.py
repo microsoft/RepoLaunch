@@ -72,7 +72,7 @@ USER_HOME_RE = re.compile(
 SCHEMA: dict[str, Any] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://github.com/microsoft/RepoLaunch/blob/change2task/"
-    "data/v1/schema.json",
+    "datasets/schema.json",
     "title": "Change2Task public task pair",
     "type": "object",
     "additionalProperties": False,

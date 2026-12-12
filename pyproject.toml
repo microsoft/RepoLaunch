@@ -39,7 +39,7 @@ change2task = "change2task.cli.app:app"
 Homepage = "https://github.com/microsoft/RepoLaunch/tree/change2task"
 Paper = "https://arxiv.org/abs/2607.28591"
 Repository = "https://github.com/microsoft/RepoLaunch/tree/change2task"
-Dataset = "https://github.com/microsoft/RepoLaunch/tree/change2task/data/v1"
+Dataset = "https://github.com/microsoft/RepoLaunch/tree/change2task/datasets"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/change2task"]

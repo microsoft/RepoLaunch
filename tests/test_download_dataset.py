@@ -55,7 +55,7 @@ def mock_downloads(
     revision: str = downloader.DEFAULT_REVISION,
 ) -> list[str]:
     requested: list[str] = []
-    prefix = f"{downloader.RAW_ROOT}/{revision}/data/v1/"
+    prefix = f"{downloader.RAW_ROOT}/{revision}/datasets/"
 
     def urlopen(url: str, timeout: int) -> io.BytesIO:
         assert url.startswith(prefix)
@@ -279,6 +279,47 @@ def test_invalid_revision_does_not_download(
         downloader.download_dataset(tmp_path / "dataset", "main")
 
     assert requested == []
+    assert not list(tmp_path.iterdir())
+
+
+def test_legacy_layout_uses_the_same_pinned_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dataset_files: dict[str, bytes],
+) -> None:
+    revision = "929bf00a38af4936f537fe4934b15351ae608da0"
+    root = f"{downloader.RAW_ROOT}/{revision}"
+    requests = []
+
+    def urlopen(url: str, timeout: int) -> io.BytesIO:
+        requests.append(url)
+        if url == f"{root}/datasets/CHECKSUMS.sha256":
+            raise urllib.error.HTTPError(url, 404, "Not Found", None, None)
+        assert url.startswith(f"{root}/data/v1/")
+        return io.BytesIO(dataset_files[url.removeprefix(f"{root}/data/v1/")])
+
+    monkeypatch.setattr(downloader.urllib.request, "urlopen", urlopen)
+    output = tmp_path / "legacy"
+    count, _, pairs = downloader.download_dataset(output, revision)
+    assert (count, pairs) == (len(dataset_files), 1)
+    assert requests[:2] == [
+        f"{root}/datasets/CHECKSUMS.sha256",
+        f"{root}/data/v1/CHECKSUMS.sha256",
+    ]
+    assert len(requests) == len(dataset_files) + 1
+
+
+def test_no_fallback_on_inventory_server_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    requests = []
+
+    def unavailable(url: str, timeout: int) -> io.BytesIO:
+        requests.append(url)
+        raise urllib.error.HTTPError(url, 503, "Unavailable", None, None)
+
+    monkeypatch.setattr(downloader.urllib.request, "urlopen", unavailable)
+    with pytest.raises(downloader.DownloadError, match="503"):
+        downloader.download_dataset(tmp_path / "dataset")
+    assert len(requests) == 1
     assert not list(tmp_path.iterdir())
 
 

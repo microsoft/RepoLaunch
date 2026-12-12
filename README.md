@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://arxiv.org/abs/2607.28591"><img alt="Paper on arXiv" src="https://img.shields.io/badge/arXiv-2607.28591-B23A48?style=flat-square&amp;labelColor=253447"></a>
-  <a href="#dataset"><img alt="Dataset with 900 task pairs" src="https://img.shields.io/badge/dataset-900_pairs-0969DA?style=flat-square&amp;labelColor=253447"></a>
+  <a href="./datasets/"><img alt="Dataset with 900 task pairs" src="https://img.shields.io/badge/dataset-900_pairs-0969DA?style=flat-square&amp;labelColor=253447"></a>
   <a href="https://github.com/microsoft/RepoLaunch/actions/workflows/ci.yml?query=branch%3Achange2task"><img alt="Change2Task CI" src="https://img.shields.io/github/actions/workflow/status/microsoft/RepoLaunch/ci.yml?branch=change2task&amp;label=CI&amp;style=flat-square&amp;labelColor=253447"></a>
 </p>
 
@@ -86,7 +86,7 @@ if both local methods fail. All three routes share the same verification checks.
 
 ## Dataset
 
-Each of the **900 pairs** links a historical task to its reconstruction. The dataset
+Each of the [**900 pairs**](./datasets/) links a historical task to its reconstruction. The dataset
 covers **252 repositories** across bug fixing, feature addition, test generation,
 API migration and security repair.
 [Download code and data (.zip)](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip)
@@ -100,9 +100,9 @@ change2task inspect-data \
 ```
 
 **860 pairs** include patches. The other 40 provide upstream references under
-their [original license terms](./data/v1/THIRD_PARTY_NOTICES.md).
+their [original license terms](./datasets/THIRD_PARTY_NOTICES.md).
 
-[Browse task files](./data/v1/task_pairs/) · [Dataset guide](./docs/dataset.md) · [JSON schema](./data/v1/schema.json)
+[Browse task files](./datasets/task_pairs/) · [Dataset guide](./docs/dataset.md) · [JSON schema](./datasets/schema.json)
 
 ## Agent skills
 
@@ -159,4 +159,4 @@ make validate
 Change2Task-authored code and metadata are released under the
 [MIT License](./LICENSE). Third-party task material retains its benchmark and
 upstream repository terms. See
-[`data/v1/THIRD_PARTY_NOTICES.md`](./data/v1/THIRD_PARTY_NOTICES.md).
+[`datasets/THIRD_PARTY_NOTICES.md`](./datasets/THIRD_PARTY_NOTICES.md).

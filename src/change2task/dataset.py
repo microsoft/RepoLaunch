@@ -124,11 +124,20 @@ def download_dataset(output: Path, revision: str = DEFAULT_REVISION) -> tuple[in
     if output.exists() or output.is_symlink():
         raise DownloadError(f"Output already exists; choose a new directory: {output}")
     output.parent.mkdir(parents=True, exist_ok=True)
-    base_url = f"{RAW_ROOT}/{revision}/data/v1"
+    base_url = f"{RAW_ROOT}/{revision}/datasets"
     with tempfile.TemporaryDirectory(prefix=f".{output.name}.download-", dir=output.parent) as temp:
         staging = Path(temp)
-        _, total_bytes = fetch_file(base_url, CHECKSUM_FILE, staging / CHECKSUM_FILE)
-        checksums = read_checksums((staging / CHECKSUM_FILE).read_bytes())
+        inventory = staging / CHECKSUM_FILE
+        try:
+            _, total_bytes = fetch_file(base_url, CHECKSUM_FILE, inventory)
+        except DownloadError as exc:
+            # Only a missing inventory can indicate a commit before the directory move.
+            cause = exc.__cause__
+            if not isinstance(cause, urllib.error.HTTPError) or cause.code != 404:
+                raise
+            base_url = f"{RAW_ROOT}/{revision}/data/v1"
+            _, total_bytes = fetch_file(base_url, CHECKSUM_FILE, inventory)
+        checksums = read_checksums(inventory.read_bytes())
         for filename, expected in checksums.items():
             actual, size = fetch_file(base_url, filename, staging / filename)
             if actual != expected:

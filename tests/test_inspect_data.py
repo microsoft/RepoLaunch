@@ -3,12 +3,13 @@
 import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from change2task.cli.app import app
 
 runner = CliRunner()
-DATA = Path(__file__).parents[1] / "data/v1"
+DATA = Path(__file__).parents[1] / "datasets"
 
 
 def test_release_summary_is_independent_of_preview_limit() -> None:
@@ -46,11 +47,14 @@ def test_filter_by_family_and_repository() -> None:
     assert "patch" not in result.stdout
 
 
-def test_browse_default_download_directory(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize("location", ["change2task-data", "datasets", "data/v1"])
+def test_browse_default_directory(tmp_path, monkeypatch, location) -> None:
     monkeypatch.chdir(tmp_path)
     missing = runner.invoke(app, ["inspect-data"])
     assert missing.exit_code != 0 and "download-data" in missing.output
-    (tmp_path / "change2task-data").symlink_to(DATA, target_is_directory=True)
+    root = tmp_path / location
+    root.parent.mkdir(parents=True, exist_ok=True)
+    root.symlink_to(DATA, target_is_directory=True)
     result = runner.invoke(app, ["inspect-data", "--limit", "0", "--json"])
     assert result.exit_code == 0 and json.loads(result.stdout)["pairs"] == 900
 

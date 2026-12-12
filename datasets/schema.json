@@ -150,7 +150,7 @@
       "type": "object"
     }
   },
-  "$id": "https://github.com/microsoft/RepoLaunch/blob/change2task/data/v1/schema.json",
+  "$id": "https://github.com/microsoft/RepoLaunch/blob/change2task/datasets/schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {

@@ -16,8 +16,8 @@ Run the complete local checks:
 ```bash
 python -m pytest -q
 python -m ruff check .
-python scripts/validate_public_dataset.py data/v1
-(cd data/v1 && sha256sum -c CHECKSUMS.sha256)
+python scripts/validate_public_dataset.py datasets
+(cd datasets && sha256sum -c CHECKSUMS.sha256)
 ```
 
 ## Change guidelines

@@ -10,25 +10,26 @@ It contains no coding-agent evaluation outputs, solved/unsolved labels, model
 identities, prompts or responses, token usage, timing, cost, resource telemetry,
 agreement statistics, or RQ summaries.
 
-## Contents
+## Task files
 
-- `task_pairs/bug_fix.jsonl`: 500 task pairs.
-- `task_pairs/feature_addition.jsonl`: 100 task pairs.
-- `task_pairs/test_generation.jsonl`: 100 task pairs.
-- `task_pairs/api_migration.jsonl`: 100 task pairs.
-- `task_pairs/security_repair.jsonl`: 100 task pairs.
-- `schema.json`: machine-readable public record schema.
-- `manifest.json`: counts, hashes, source distribution, and release policy.
-- `sources.json`: official source URLs and license/provenance notes.
-- `repository_licenses.json`: license-file inventory at every pinned modern base.
-- `THIRD_PARTY_NOTICES.md`: redistribution and upstream-license boundaries.
-- `AUDIT.md`: release integrity and privacy review.
-- `CHECKSUMS.sha256`: SHA-256 for every other file in this directory.
+- [Bug Fix](task_pairs/bug_fix.jsonl) · 500 pairs · [Raw JSONL](https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/datasets/task_pairs/bug_fix.jsonl)
+- [Feature Addition](task_pairs/feature_addition.jsonl) · 100 pairs · [Raw JSONL](https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/datasets/task_pairs/feature_addition.jsonl)
+- [Test Generation](task_pairs/test_generation.jsonl) · 100 pairs · [Raw JSONL](https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/datasets/task_pairs/test_generation.jsonl)
+- [API Migration](task_pairs/api_migration.jsonl) · 100 pairs · [Raw JSONL](https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/datasets/task_pairs/api_migration.jsonl)
+- [Security Repair](task_pairs/security_repair.jsonl) · 100 pairs · [Raw JSONL](https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/datasets/task_pairs/security_repair.jsonl)
 
-Each JSONL row contains one provenance-linked pair:
+## Metadata
 
-- `historical_task`: the public benchmark task at its historical revision;
-- `change2task_task`: the reconstructed task on a healthy modern revision.
+- [`schema.json`](schema.json) · machine-readable public record schema.
+- [`manifest.json`](manifest.json) · counts, hashes, source distribution, and release policy.
+- [`sources.json`](sources.json) · official source URLs and license/provenance notes.
+- [`repository_licenses.json`](repository_licenses.json) · license-file inventory at every pinned modern base.
+- [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) · redistribution and upstream-license boundaries.
+- [`AUDIT.md`](AUDIT.md) · release integrity and privacy review.
+- [`CHECKSUMS.sha256`](CHECKSUMS.sha256) · SHA-256 for every other file in this directory.
+
+Each JSONL row pairs the original benchmark task (`historical_task`) with
+its reconstruction on a healthy modern revision (`change2task_task`).
 
 The public `pair_id` combines task family and frozen case identity. It is the
 release uniqueness key. The same upstream source case can legitimately appear
@@ -98,11 +99,11 @@ declaration at the pinned base.
 
 ## Validation
 
-From the repository root:
+Run both checks from the repository root.
 
 ```bash
-python scripts/validate_public_dataset.py data/v1
-(cd data/v1 && shasum -a 256 -c CHECKSUMS.sha256)
+python scripts/validate_public_dataset.py datasets
+(cd datasets && shasum -a 256 -c CHECKSUMS.sha256)
 ```
 
 ## Citation

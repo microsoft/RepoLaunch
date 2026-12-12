@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Move the public v1 corpus to [`datasets/`](./datasets/). The CLI can also
+  read earlier checkouts and download snapshots from before the move.
 - Launch directly from Git history, including first-parent merge diffs, Python
   test discovery, command overrides and a read-only plan.
 - Bundle the skill with the Python package for Codex, Claude Code and Cursor.

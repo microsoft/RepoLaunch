@@ -48,8 +48,8 @@ jobs:
 
       - name: Validate public task corpus
         run: |
-          python scripts/validate_public_dataset.py data/v1
-          cd data/v1
+          python scripts/validate_public_dataset.py datasets
+          cd datasets
           sha256sum -c CHECKSUMS.sha256
 
       - name: Validate agent skill

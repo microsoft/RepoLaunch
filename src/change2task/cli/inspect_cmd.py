@@ -57,12 +57,11 @@ def inspect_data(
 ) -> None:
     """Count and preview public task pairs without executing checks."""
     if path is None:
-        path = (
-            Path("change2task-data")
-            if Path("change2task-data/task_pairs").is_dir()
-            else Path("data/v1")
-        )
-        if not path.is_dir():
+        for root in (Path("change2task-data"), Path("datasets"), Path("data/v1")):
+            if (root / "task_pairs").is_dir():
+                path = root
+                break
+        else:
             raise typer.BadParameter("Supply a dataset path or run 'change2task download-data'.")
     paths = [path]
     if path.is_dir():

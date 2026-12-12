@@ -1,6 +1,6 @@
 # Download and use the dataset
 
-[← Change2Task](../README.md) · [Dataset card](../data/v1/README.md) · [Schema](../data/v1/schema.json)
+[← Change2Task](../README.md) · [Dataset card](../datasets/README.md) · [Schema](../datasets/schema.json)
 
 The public v1 corpus contains **900 historical/modern task pairs** across five
 task families and 252 repositories. Files use JSON Lines (JSONL): each line is
@@ -13,7 +13,7 @@ uncompressed.
 
 [**Download the Change2Task branch ZIP**](https://github.com/microsoft/RepoLaunch/archive/refs/heads/change2task.zip)
 
-Unzip it and open `data/v1/`. The ZIP contains the code, examples, documentation,
+Unzip it and open `datasets/`. The ZIP contains the code, examples, documentation,
 and complete public dataset. It does not require Git or a Python installation
 to download. Select the `change2task` branch when using GitHub's **Code → Download
 ZIP** menu.
@@ -38,12 +38,12 @@ output directory and refuses to overwrite an existing directory.
 By default, it retrieves the v1 snapshot at commit
 `929bf00a38af4936f537fe4934b15351ae608da0`. To select another published snapshot,
 pass its full commit SHA with `--revision`. The branch ZIP and individual links
-in the [task directory](../data/v1/task_pairs/) follow the current branch.
+in the [task directory](../datasets/task_pairs/) follow the current branch.
 
 Save an individual family directly, for example
 
 ```bash
-curl -fL https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/data/v1/task_pairs/bug_fix.jsonl -o bug_fix.jsonl
+curl -fL https://raw.githubusercontent.com/microsoft/RepoLaunch/change2task/datasets/task_pairs/bug_fix.jsonl -o bug_fix.jsonl
 ```
 
 The Python package supplies the construction pipeline. Download the dataset
@@ -61,7 +61,9 @@ change2task inspect-data ./change2task-data --family bug_fix --repo astropy/astr
 change2task inspect-data bug_fix.jsonl --embedded-only --limit 1 --json
 ```
 
-Use `data/v1` for a branch checkout. The total counts all matching pairs,
+Inside the repository, use `change2task inspect-data datasets` to read the
+bundled data. Without a path, the CLI looks for a local download first,
+then the bundled dataset. The total counts all matching pairs,
 even when `--limit` restricts the preview. In v1 the second command matches
 40 pairs. The third command reads a separately downloaded file and reports
 497 pairs with patches, showing one pair's identifiers and both revisions.
@@ -73,7 +75,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-root = Path("change2task-data")  # Use Path("data/v1") inside the repository.
+root = Path("change2task-data")  # Use Path("datasets") inside the repository.
 pairs = []
 for path in sorted((root / "task_pairs").glob("*.jsonl")):
     with path.open(encoding="utf-8") as stream:
@@ -102,7 +104,7 @@ Each record contains:
 | `content_hashes` | Hashes identifying the challenge and restoration patches. |
 
 Use `pair_id` as the unique key. An upstream case can appear in different
-families with different task contracts. The [schema](../data/v1/schema.json)
+families with different task contracts. The [schema](../datasets/schema.json)
 defines all fields.
 
 ## Use a modern task
@@ -110,8 +112,8 @@ defines all fields.
 Start with `change2task_task.artifact_availability`. **860 records have embedded
 task artifacts**. The remaining **40 are reference-only** and retain provenance
 and patch hashes; their patch and verifier content is omitted under upstream
-redistribution terms. Refer to the [source inventory](../data/v1/sources.json)
-and [third-party notices](../data/v1/THIRD_PARTY_NOTICES.md) for those records.
+redistribution terms. Refer to the [source inventory](../datasets/sources.json)
+and [third-party notices](../datasets/THIRD_PARTY_NOTICES.md) for those records.
 
 For an embedded record, prepare the repository at the exact modern `base_commit`
 and provision its dependencies. Apply the declared challenge operation to
@@ -144,12 +146,12 @@ The data-only helper verifies every downloaded file automatically. For a
 repository ZIP or clone, run from the repository root:
 
 ```bash
-python3 scripts/validate_public_dataset.py data/v1
-(cd data/v1 && shasum -a 256 -c CHECKSUMS.sha256)
+python3 scripts/validate_public_dataset.py datasets
+(cd datasets && shasum -a 256 -c CHECKSUMS.sha256)
 ```
 
-On Linux, `sha256sum -c CHECKSUMS.sha256` can also be used inside `data/v1`.
-The [manifest](../data/v1/manifest.json) records per-file counts, sizes, and hashes.
+On Linux, `sha256sum -c CHECKSUMS.sha256` can also be used inside `datasets`.
+The [manifest](../datasets/manifest.json) records per-file counts, sizes, and hashes.
 
 ## Scope and licensing
 
