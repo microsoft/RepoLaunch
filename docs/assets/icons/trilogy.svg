@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 24" width="36" height="24" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <style>
+    circle:first-of-type { fill: #0969da }
+    @media (prefers-color-scheme: dark) {
+      svg { stroke: #58a6ff }
+      circle:first-of-type { fill: #58a6ff }
+    }
+  </style>
+  <path d="M7 12h2m6 0h2"/>
+  <circle cx="4" cy="12" r="3.6" stroke="none"/>
+  <circle cx="12" cy="12" r="2.6"/>
+  <circle cx="20" cy="12" r="2.6"/>
+</svg>

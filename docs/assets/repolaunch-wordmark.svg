@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 602 114" role="img" aria-labelledby="title">
+  <title id="title">RepoLaunch</title>
+  <style>
+    .type { stroke: #182434 }
+    .track { stroke: #0969da }
+    .head { stroke: #008477 }
+    @media (prefers-color-scheme: dark) {
+      .type { stroke: #e6edf3 }
+      .track { stroke: #58a6ff }
+      .head { stroke: #39d5bc }
+    }
+  </style>
+  <g class="type" fill="none" stroke-width="12" stroke-linejoin="round">
+    <!-- Repo -->
+    <path d="M12 87V18H37Q57 18 57 36Q57 54 37 54H12M35 54L59 84"/>
+    <path d="M112 70Q111 82 94 82H91Q73 82 73 63V54Q73 35 92 35H94Q113 35 113 54V58H73"/>
+    <path d="M131 31V108M131 60Q131 35 150 35H152Q171 35 171 54V62Q171 82 152 82H150Q131 82 131 60"/>
+    <path d="M206 35H208Q228 35 228 55V62Q228 82 208 82H206Q186 82 186 62V55Q186 35 206 35Z"/>
+    <!-- aunch -->
+    <path d="M321 49Q321 35 338 35H342Q359 35 359 51V87M359 57H336Q320 57 320 70Q320 82 335 82Q359 82 359 61"/>
+    <path d="M377 30V63Q377 82 394 82Q415 82 415 57M415 30V87"/>
+    <path d="M434 30V87M434 60Q434 35 455 35Q472 35 472 54V87"/>
+    <path d="M528 49Q528 35 511 35H507Q488 35 488 55V62Q488 82 507 82H511Q528 82 528 68"/>
+    <path d="M546 11V87M546 60Q546 35 567 35Q584 35 584 54V87"/>
+  </g>
+  <!-- The L links a terminal prompt to a completed build. -->
+  <g fill="none" stroke-width="11">
+    <path class="track" d="M253 12V81H295"/>
+    <path class="track" d="m271 26 17 17-17 17" stroke-linejoin="round" stroke-width="9"/>
+    <circle class="head" cx="302" cy="81" r="7.4" stroke-width="6"/>
+  </g>
+</svg>
