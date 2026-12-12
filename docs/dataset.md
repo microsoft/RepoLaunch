@@ -36,7 +36,7 @@ notices, and audit. It verifies SHA-256 checksums before creating the final
 output directory and refuses to overwrite an existing directory.
 
 By default, it retrieves the v1 snapshot at commit
-`929bf00a38af4936f537fe4934b15351ae608da0`. To select another published snapshot,
+`79f93cff90e59b603f4f89fe1882090cce1d1b93`. To select another published snapshot,
 pass its full commit SHA with `--revision`. The branch ZIP and individual links
 in the [task directory](../datasets/task_pairs/) follow the current branch.
 

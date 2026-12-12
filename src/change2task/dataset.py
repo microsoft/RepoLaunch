@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-DEFAULT_REVISION = "929bf00a38af4936f537fe4934b15351ae608da0"
+DEFAULT_REVISION = "79f93cff90e59b603f4f89fe1882090cce1d1b93"
 RAW_ROOT = "https://raw.githubusercontent.com/microsoft/RepoLaunch"
 CHECKSUM_FILE = "CHECKSUMS.sha256"
 REQUIRED_METADATA = {
