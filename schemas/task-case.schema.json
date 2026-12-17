@@ -50,6 +50,13 @@
           "title": "Environment",
           "type": "object"
         },
+        "expected_tests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Expected Tests",
+          "type": "array"
+        },
         "kind": {
           "$ref": "#/$defs/CheckKind"
         },
@@ -106,6 +113,22 @@
     "case_id": {
       "title": "Case Id",
       "type": "string"
+    },
+    "evaluation_allowed_paths": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Evaluation Allowed Paths"
     },
     "family": {
       "$ref": "#/$defs/TaskFamily"

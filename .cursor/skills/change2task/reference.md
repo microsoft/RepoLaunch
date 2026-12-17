@@ -40,12 +40,32 @@ change2task build-case CASE.json --repository-cache ROOT --no-agent \
 For the input contract, run `change2task case-schema`. Review command arrays,
 working directories and environment settings before executing a case.
 
+For a public merged PR use `launch --pr NUMBER --repo ROOT --dry-run`.
+Resolve private changes by local SHA. `doctor --repo ROOT` checks Git history.
+Test Generation accepts `--evaluation-path` for a new solver test file.
+
+## Batch
+
+```bash
+change2task batch --manifest tasks.jsonl --dry-run
+change2task batch --manifest tasks.jsonl -o .change2task/batch
+```
+
+Relative checkout paths resolve from the manifest. Inspect `summary.json`
+and each result line. An invalid item does not stop subsequent tasks.
+
 ## Released tasks
 
 ```bash
 change2task download-data ./change2task-data
 change2task inspect-data ./change2task-data --family bug_fix --embedded-only --limit 3
 ```
+
+Use `change2task demo --example towncrier` or `--example django` for a pinned
+upstream example. These commands download dependencies and execute tests.
+Use `replay --pair-id ID --repo ROOT -o NEW_DIR` to export a snapshot or
+`verify --pair-id ID --repo ROOT --pytest` to run reviewed pytest IDs. Other
+runners require trusted target and regression commands.
 
 Use `pair_id` as the key. Reference-only pairs retain provenance and hashes
 under their upstream license terms. For embedded pairs respect both apply

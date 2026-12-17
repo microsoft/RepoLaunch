@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import shutil
 import tomllib
 import uuid
@@ -31,6 +32,7 @@ from change2task.workflow.git_utils import (
     sha256_bytes,
     sha256_text,
 )
+from change2task.workflow.history import check_git_environment
 from change2task.workflow.ledger import ConstructionLedger
 from change2task.workflow.lifecycle import LifecycleValidator
 from change2task.workflow.models import (
@@ -47,6 +49,13 @@ from change2task.workflow.models import (
 from change2task.workflow.prompts import build_l3_prompt, fidelity_feedback
 
 
+def _rank_key(candidate: tuple[ConstructionAttempt, GeneratedPatch]) -> tuple[float, int]:
+    fidelity = candidate[0].fidelity
+    if fidelity is None:
+        raise ValueError("A qualified candidate requires a fidelity score.")
+    return -fidelity.weighted_score, fidelity.modern_restoration.changed_lines
+
+
 class CaseBuilder:
     """Construct one task through the exact three-level escalation policy."""
 
@@ -59,6 +68,7 @@ class CaseBuilder:
         l3_backend: ConstructionAgentBackend | None = None,
         repeat_count: int = 2,
         max_l3_attempts: int = 4,
+        l3_candidates_per_round: int = 1,
         keep_worktree: bool = False,
         capture_agent_io: bool = False,
         capture_command_output: bool = False,
@@ -74,6 +84,9 @@ class CaseBuilder:
             repeat_count=repeat_count,
             capture_command_output=capture_command_output,
         )
+        if not 1 <= l3_candidates_per_round <= 4:
+            raise ValueError("l3_candidates_per_round must be between 1 and 4")
+        self.l3_candidates_per_round = l3_candidates_per_round
         self.max_l3_attempts = max_l3_attempts
         self.keep_worktree = keep_worktree
         self.capture_agent_io = capture_agent_io
@@ -92,12 +105,13 @@ class CaseBuilder:
             for check in payload.get(field, []):
                 environment = check.get("environment")
                 if environment:
-                    check["environment"] = {
-                        name: "<redacted>" for name in environment
-                    }
+                    check["environment"] = {name: "<redacted>" for name in environment}
         return payload
 
     async def _create_worktree(self, case: TaskCase) -> IsolatedWorktree:
+        check_git_environment()
+        if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", case.modern_commit):
+            raise ValueError("Use the full modern Git commit ID.")
         if not (self.repository_cache / ".git").exists():
             raise ValueError(f"repository cache is not a git checkout: {self.repository_cache}")
         identity = case.case_id.replace("/", "__")
@@ -118,6 +132,7 @@ class CaseBuilder:
             raise RuntimeError(result.stderr.decode(errors="replace"))
         worktree = IsolatedWorktree(path)
         if await worktree.head() != case.modern_commit:
+            await self._remove_worktree(worktree)
             raise RuntimeError("worktree HEAD does not equal frozen modern commit")
         return worktree
 
@@ -246,7 +261,7 @@ class CaseBuilder:
                 check.command,
                 cwd=cwd,
                 timeout_seconds=check.timeout_seconds,
-                environment=check.environment,
+                environment={"PYTHONDONTWRITEBYTECODE": "1", **check.environment},
                 shell=check.shell,
             )
             passed = result.return_code == 0 and not result.timed_out
@@ -457,6 +472,40 @@ class CaseBuilder:
             self.ledger.append("construction_attempts", attempt)
             return attempt
 
+        attempt = ConstructionAttempt(
+            attempt_id=attempt_id,
+            case_id=case.case_id,
+            freeze_id=case.freeze_id,
+            family=case.family,
+            level=level,
+            level_attempt_index=level_attempt_index,
+            global_attempt_index=global_attempt_index,
+            status=AttemptStatus.GENERATED,
+            started_at=started_at,
+            finished_at=datetime.now(tz=UTC),
+            task_patch_sha256=sha256_text(generated.task_patch),
+            restoration_patch_sha256=sha256_text(generated.restoration_patch),
+            changed_files=changed_files,
+            candidate_rank=1,
+            qualification=qualification,
+            scope=scope,
+            fidelity=fidelity,
+            model_usage=model_usage,
+            artifact_paths=artifacts,
+        )
+        if level == ConstructionLevel.L3_AGENT_RECONSTRUCTION:
+            return attempt
+        return await self._validate_candidate(worktree, case, generated, attempt)
+
+    async def _validate_candidate(
+        self,
+        worktree: IsolatedWorktree,
+        case: TaskCase,
+        generated: GeneratedPatch,
+        attempt: ConstructionAttempt,
+    ) -> ConstructionAttempt:
+        if await worktree.head() != case.modern_commit:
+            raise RuntimeError("Qualification changed the frozen Git revision.")
         lifecycle = await self.lifecycle.validate(
             worktree.path,
             case,
@@ -467,40 +516,14 @@ class CaseBuilder:
             for observation in state.observations:
                 self.ledger.append("lifecycle_runs", observation)
         accepted = lifecycle.passed
-        attempt = ConstructionAttempt(
-            attempt_id=attempt_id,
-            case_id=case.case_id,
-            freeze_id=case.freeze_id,
-            family=case.family,
-            level=level,
-            level_attempt_index=level_attempt_index,
-            global_attempt_index=global_attempt_index,
-            status=AttemptStatus.ACCEPTED if accepted else AttemptStatus.REJECTED,
-            started_at=started_at,
-            finished_at=datetime.now(tz=UTC),
-            task_patch_sha256=sha256_text(generated.task_patch),
-            restoration_patch_sha256=sha256_text(generated.restoration_patch),
-            changed_files=changed_files,
-            candidate_rank=1,
-            qualification=qualification,
-            scope=scope,
-            fidelity=fidelity,
-            lifecycle=lifecycle,
-            failure_category=(
-                None
-                if accepted
-                else (
-                    lifecycle.failure_categories[0]
-                    if lifecycle.failure_categories
-                    else FailureCategory.INFRASTRUCTURE
-                )
-            ),
-            feedback=(
-                "" if accepted else ", ".join(item.value for item in lifecycle.failure_categories)
-            ),
-            model_usage=model_usage,
-            artifact_paths=artifacts,
-        )
+        attempt.lifecycle = lifecycle
+        attempt.finished_at = datetime.now(tz=UTC)
+        attempt.status = AttemptStatus.ACCEPTED if accepted else AttemptStatus.REJECTED
+        if not accepted:
+            attempt.failure_category = (
+                lifecycle.failure_categories or [FailureCategory.INFRASTRUCTURE]
+            )[0]
+            attempt.feedback = ", ".join(item.value for item in lifecycle.failure_categories)
         self.ledger.append("construction_attempts", attempt)
         return attempt
 
@@ -534,6 +557,19 @@ class CaseBuilder:
             system_prompt=prompt[0],
             user_prompt=prompt[1],
         )
+        if await worktree.head() != case.modern_commit:
+            raise RuntimeError("Agent changed the frozen worktree revision.")
+        if (
+            agent.process.timed_out
+            or agent.process.return_code != 0
+            or agent.raw_payload.get("is_error")
+        ):
+            reason = "timeout" if agent.process.timed_out else f"exit {agent.process.return_code}"
+            return (
+                GeneratedPatch(success=False, feedback=f"Agent execution failed ({reason})."),
+                prompt,
+                agent,
+            )
         task_patch = await worktree.diff()
         if not task_patch.strip():
             response_patch = extract_diff_from_response(agent.result_text)
@@ -549,18 +585,6 @@ class CaseBuilder:
                         agent,
                     )
                 task_patch = await worktree.diff()
-        if agent.process.return_code != 0 and not task_patch.strip():
-            return (
-                GeneratedPatch(
-                    success=False,
-                    feedback=(
-                        "construction model failed: "
-                        + agent.process.stderr.decode(errors="replace")[-2000:]
-                    ),
-                ),
-                prompt,
-                agent,
-            )
         if not task_patch.strip():
             return (
                 GeneratedPatch(
@@ -621,26 +645,45 @@ class CaseBuilder:
                 return self._outcome(case, attempts, generated, attempt)
             feedback.append(f"L2: {attempt.feedback}")
 
-            for l3_index in range(1, self.max_l3_attempts + 1):
-                started = datetime.now(tz=UTC)
-                generated, prompt, agent = await self._generate_l3(
-                    worktree, case, feedback, l3_index
-                )
-                attempt = await self._qualify(
-                    worktree=worktree,
-                    case=case,
-                    level=ConstructionLevel.L3_AGENT_RECONSTRUCTION,
-                    level_attempt_index=l3_index,
-                    global_attempt_index=2 + l3_index,
-                    generated=generated,
-                    started_at=started,
-                    prompt=prompt,
-                    agent=agent,
-                )
-                attempts.append(attempt)
-                if attempt.status == AttemptStatus.ACCEPTED:
-                    return self._outcome(case, attempts, generated, attempt)
-                feedback.append(f"L3 attempt {l3_index}: {attempt.feedback}")
+            for first in range(1, self.max_l3_attempts + 1, self.l3_candidates_per_round):
+                candidates: list[tuple[ConstructionAttempt, GeneratedPatch]] = []
+                stop = min(first + self.l3_candidates_per_round, self.max_l3_attempts + 1)
+                for l3_index in range(first, stop):
+                    started = datetime.now(tz=UTC)
+                    generated, prompt, agent = await self._generate_l3(
+                        worktree, case, feedback, l3_index
+                    )
+                    attempt = await self._qualify(
+                        worktree=worktree,
+                        case=case,
+                        level=ConstructionLevel.L3_AGENT_RECONSTRUCTION,
+                        level_attempt_index=l3_index,
+                        global_attempt_index=2 + l3_index,
+                        generated=generated,
+                        started_at=started,
+                        prompt=prompt,
+                        agent=agent,
+                    )
+                    attempts.append(attempt)
+                    if attempt.status == AttemptStatus.GENERATED:
+                        candidates.append((attempt, generated))
+                    else:
+                        feedback.append(f"L3 attempt {l3_index}: {attempt.feedback}")
+
+                # Only qualified candidates compete. Break ties by size, then generation order.
+                candidates.sort(key=_rank_key)
+                for rank, (attempt, _) in enumerate(candidates, 1):
+                    attempt.candidate_rank = rank
+                    attempt.candidate_count = len(candidates)
+                    if rank > 1:
+                        attempt.feedback = "Qualified but not selected for lifecycle validation."
+                        self.ledger.append("construction_attempts", attempt)
+                if candidates:
+                    attempt, generated = candidates[0]
+                    await self._validate_candidate(worktree, case, generated, attempt)
+                    if attempt.status == AttemptStatus.ACCEPTED:
+                        return self._outcome(case, attempts, generated, attempt)
+                    feedback.append(f"L3 attempt {attempt.level_attempt_index}: {attempt.feedback}")
 
             outcome = ConstructionOutcome(
                 case_id=case.case_id,

@@ -2,8 +2,7 @@ cff-version: 1.2.0
 message: "If you use Change2Task, please cite the following paper."
 title: "Change2Task"
 type: software
-version: 0.2.0
-date-released: 2026-10-09
+version: 0.3.0
 url: "https://github.com/microsoft/RepoLaunch/tree/change2task"
 authors:
   - family-names: Qi

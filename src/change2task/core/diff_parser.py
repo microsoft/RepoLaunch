@@ -40,20 +40,14 @@ class DiffAnalysis:
 
 # Common test file patterns across languages
 TEST_PATTERNS = [
-    re.compile(r"test[_/]"),
-    re.compile(r"[_/]test\."),
-    re.compile(r"tests[_/]"),
-    re.compile(r"spec[_/]"),
-    re.compile(r"__tests__/"),
-    re.compile(r"_test\.(py|go|rs|js|ts|java)$"),
-    re.compile(r"\.test\.(js|ts|jsx|tsx)$"),
-    re.compile(r"\.spec\.(js|ts|jsx|tsx)$"),
+    re.compile(r"(?:^|/)(?:tests?|specs?|__tests__)(?:/|_|\.|$)"),
+    re.compile(r"(?:_|\.)(?:test|spec)\.[^/]+$"),
 ]
 
 
 def is_test_file(file_path: str) -> bool:
     """Check if a file path looks like a test file."""
-    path_lower = file_path.lower()
+    path_lower = file_path.replace("\\", "/").lower()
     return any(pattern.search(path_lower) for pattern in TEST_PATTERNS)
 
 

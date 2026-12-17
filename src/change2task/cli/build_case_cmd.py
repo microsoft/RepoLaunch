@@ -43,6 +43,7 @@ def configured_builder(
             timeout_seconds=settings.l3_timeout_seconds,
         ),
         repeat_count=settings.lifecycle_repeat_count,
+        l3_candidates_per_round=settings.l3_candidates_per_round,
         max_l3_attempts=0 if no_agent else settings.l3_max_attempts,
         keep_worktree=(settings.keep_worktree if keep_worktree is None else keep_worktree),
         capture_agent_io=(

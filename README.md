@@ -15,6 +15,8 @@
 
 <p align="center">
   <a href="#launch-from-git">Launch</a> ·
+  <a href="./docs/dataset.md#replay-and-verify">Replay</a> ·
+  <a href="./docs/getting-started.md#batch-construction">Batch</a> ·
   <a href="#dataset">Dataset</a> ·
   <a href="#agent-skills">Skills</a> ·
   <a href="./docs/getting-started.md#python-api">API</a> ·
@@ -47,7 +49,21 @@ Regression  PASS     PASS  PASS
 **Why the `FAIL`?** On the task revision, `price(0)` returns `10`. Restoring the fix brings it
 back to `0`. The regression test passes throughout. Both checks run twice per state.
 
-[Replay the demo](./docs/getting-started.md#save-and-replay-the-demo) · [Verification rules](./docs/method.md#shared-gates)
+**Try a real change.** In a disposable environment with Python 3.12, run either example.
+The CLI fetches the published pair and pinned source, checks their hashes, installs
+dependencies in a temporary environment and runs the upstream tests twice per state.
+
+```bash
+uvx --python 3.12 --from . change2task demo --example towncrier
+uvx --python 3.12 --from . change2task demo --example django
+```
+
+Run these commands from the Change2Task checkout. With the CLI installed, omit
+`uvx --python 3.12 --from .`. Towncrier #603 exercises **4 target and 16 regression tests**.
+Django #14765 exercises **1 target and 32 regression tests**. Add `-o my-run`
+to keep a per-test report.
+
+[Run the offline demo](./docs/getting-started.md#save-and-replay-the-demo) · [Replay a task](./docs/dataset.md#replay-and-verify) · [Verification rules](./docs/method.md#shared-gates)
 
 ## <img src="./assets/trilogy.svg" width="32" alt="">Environment Engineering for Coding Agents
 
@@ -65,15 +81,17 @@ Environment engineering pairs a runnable project with a real developer request a
 
 ## <img src="./assets/icons/git.svg" width="32" alt="">Launch from Git
 
-Install in a Python 3.11+ environment on Linux, macOS or WSL.
+From a [Change2Task checkout](./docs/getting-started.md#install), install in a Python 3.11+ environment on Linux, macOS or WSL.
 
 ```bash
-python -m pip install "git+https://github.com/microsoft/RepoLaunch.git@change2task"
+python -m pip install .
+change2task --version
 ```
 
 At the root of a trusted repository with its dependencies installed, preview a change and then build the task.
 
 ```bash
+change2task doctor --repo .
 change2task launch HEAD~1 --dry-run
 change2task launch HEAD~1
 ```
@@ -86,7 +104,27 @@ detached Git worktree. For other languages, supply
 A dry run prints the plan. A full run writes `case.json` and `outcome.json`
 under `.change2task/`. An accepted outcome includes both the task patch and the restoration patch.
 
-[Launch guide](./docs/getting-started.md#launch-from-a-commit) · [Python API](./docs/getting-started.md#python-api) · [Prepared cases](./docs/task-case-schema.md) · [Execution safety](./docs/security-and-trusted-inputs.md)
+For a merged public GitHub PR, use `--pr` with a local checkout that contains
+the merge and its parent. For example, with [Towncrier](https://github.com/twisted/towncrier)
+cloned in `./towncrier` and its test dependencies installed, preview PR #603 at
+the merge revision. Remove `--dry-run` to build it. For private repositories,
+use a local commit ID.
+
+```bash
+PYTHONPATH=src change2task launch --repo ./towncrier --pr 603 \
+  --family feature_addition --modern e3e73bd037ee214678d7cf7da4e7def40ac69d82 --dry-run
+```
+
+**Build a batch.** Run this small example from the Change2Task checkout.
+The same change is reconstructed at two revisions. The first uses patch reversal,
+the second uses code mapping. Each row gets its own outcome.
+
+```bash
+change2task demo -o .change2task/pricing-demo
+change2task batch --manifest examples/batch.jsonl -o .change2task/batch
+```
+
+[Batch format and results](./docs/getting-started.md#batch-construction) · [Launch guide](./docs/getting-started.md#launch-from-a-commit) · [Python API](./docs/getting-started.md#python-api) · [Prepared cases](./docs/task-case-schema.md) · [Execution safety](./docs/security-and-trusted-inputs.md)
 
 ## <img src="./assets/icons/workflow.svg" width="32" alt="">How it works
 
@@ -114,6 +152,17 @@ change2task inspect-data \
   --family bug_fix \
   --repo astropy/astropy
 ```
+
+Export a challenge for inspection or verify it in a separate temporary copy.
+
+```bash
+change2task replay --pair-id bug_fix::RQ2_VERIFIED_001 -o .change2task/challenge
+change2task verify --pair-id bug_fix::RQ2_VERIFIED_001 -o .change2task/check
+```
+
+[Two examples](./docs/dataset.md#replay-and-verify) include automatic environment
+setup. Other pairs require a local checkout and project dependencies. Use
+`--pytest` for reviewed pytest selectors or supply trusted commands.
 
 **860 pairs** include patches. The other 40 provide upstream references under
 their [original license terms](./datasets/THIRD_PARTY_NOTICES.md).

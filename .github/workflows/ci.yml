@@ -46,6 +46,18 @@ jobs:
           change2task case-schema --output schemas/task-case.schema.json
           git diff --exit-code -- schemas/task-case.schema.json
 
+      - name: Exercise offline batch construction
+        run: |
+          change2task doctor --repo .
+          change2task demo -o .change2task/pricing-demo
+          change2task batch --manifest examples/batch.jsonl -o .change2task/batch
+
+      - name: Verify pinned public cases
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          change2task demo --example towncrier
+          change2task demo --example django
+
       - name: Validate public task corpus
         run: |
           python scripts/validate_public_dataset.py datasets

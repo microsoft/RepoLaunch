@@ -6,6 +6,7 @@ import re
 from collections.abc import Iterable
 
 from unidiff import PatchSet
+from unidiff.errors import UnidiffParseError
 
 from change2task.workflow.models import (
     FidelityComponents,
@@ -79,8 +80,10 @@ def profile_patch(
 
     try:
         patch = PatchSet(patch_text)
-    except Exception:
-        patch = PatchSet("")
+    except (ValueError, UnidiffParseError) as exc:
+        raise ValueError("Invalid fidelity input patch") from exc
+    if not patch or not any(len(item) for item in patch):
+        raise ValueError("Fidelity requires a nonempty text patch")
     paths = sorted({patched_file.path for patched_file in patch})
     hunks = sum(len(patched_file) for patched_file in patch)
     changed_lines = sum(patched_file.added + patched_file.removed for patched_file in patch)

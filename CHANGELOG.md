@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+
+- Reproduce Towncrier #603 and Django #14765 with `demo --example`.
+  Verify pinned inputs, exact selectors and repeated restoration behavior.
+- Export a public challenge with `replay` or run checks with `verify`.
+- Add `--version`, `doctor`, merged GitHub PR lookup and JSONL `batch` runs.
+- Separate test failures from infrastructure errors, check restoration cleanliness,
+  and record test counts and per-selector results for pinned suites.
+- Separate construction and solver permissions in Test Generation. Preserve
+  implementation paths containing `pytest`, `fsspec` or `msgspec`.
+- Preserve final hunk whitespace, capture staged edits, reject failed agents
+  and support ranked L3 rounds within the existing four-call budget.
 
 - Move the public v1 corpus to [`datasets/`](./datasets/). The CLI can also
   read earlier checkouts and download snapshots from before the move.

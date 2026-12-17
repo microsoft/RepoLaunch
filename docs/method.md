@@ -15,11 +15,13 @@ executable task on a healthy modern revision of the same repository.
    next attempt. The published protocol permits at most four L3 attempts.
 
 L1 and L2 are deterministic. L3 is reached only after both deterministic
-routes fail.
+routes fail. With a [multi-candidate configuration](provider-configuration.md),
+the builder runs gates 1 through 4 on each proposal and runs the lifecycle
+on the highest-ranked qualifying candidate in each round.
 
 ## Shared gates
 
-Every candidate, regardless of level, passes the same gates:
+Every accepted candidate passes the same gates.
 
 1. clean patch application on the pinned modern commit;
 2. `git diff --check`, basic reparsing, and optional qualification commands;
@@ -31,10 +33,25 @@ The lifecycle contract is:
 
 - target checks: pass on healthy, fail on challenge, pass on restored;
 - regression checks: pass in all three states;
-- repeated observations: stable return code and timeout state.
+- repeated observations: stable result, test count, return code and timeout state.
 
-Infrastructure errors, timeouts, empty patches, and exhausted attempts remain
-explicit failures.
+The verifier reads pytest and unittest summaries before discarding console
+output. Every selected test in a target group must fail on the challenge.
+Collection errors, missing imports, fixture errors, empty runs, skips and
+timeouts cannot verify a task. Counts must match across states. Keep normal
+runner summaries enabled. For grouped checks, `expected_tests` can pin the
+exact selectors reported by verbose pytest and unittest. Both real examples
+use this check. The verifier also checks for a clean restoration.
+
+For other tools, use a focused probe that returns 0 on success, 1 only on a
+behavioral mismatch and another code on infrastructure failure. An arbitrary
+wrapper can hide an execution error. Test its error paths before relying on
+its exit status.
+
+An accepted construction records machine checks. Expert judgement of intent
+and solver performance require separate evidence. Public pair verification
+runs the behavioral checks on an existing patch without recalculating the
+historical fidelity profile or rerunning a construction agent.
 
 ## Task families
 

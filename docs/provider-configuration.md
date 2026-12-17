@@ -12,7 +12,21 @@ CHANGE2TASK_L3_EXECUTABLE=claude
 CHANGE2TASK_L3_PERMISSION_MODE=acceptEdits
 CHANGE2TASK_L3_TIMEOUT_SECONDS=1800
 CHANGE2TASK_L3_MAX_ATTEMPTS=4
+CHANGE2TASK_L3_CANDIDATES_PER_ROUND=1
 ```
+
+Run `change2task doctor --agent` to check for the executable. `launch` and
+`batch` require `--agent` to call a provider. The prepared-case command
+`build-case` uses L3 by default. Pass `--no-agent` to disable it.
+
+To compare two proposals per round, set `CHANGE2TASK_L3_CANDIDATES_PER_ROUND=2`.
+The four-call budget then allows two full rounds. The last round uses the
+remaining calls. Each proposal starts from a clean tree. After qualification,
+scope and fidelity checks, higher fidelity wins. Fewer changed lines and then
+generation order break ties. The best candidate runs the full lifecycle.
+Other qualified proposals have status `generated` and no lifecycle. Use
+`accepted_attempt_id` to locate the winning attempt in the ledger. A failed
+agent process cannot supply a winning patch.
 
 An optional `CHANGE2TASK_L3_PROVIDER_BASE_URL` is passed to Claude Code as
 `ANTHROPIC_BASE_URL`. Authentication remains the responsibility of the CLI or

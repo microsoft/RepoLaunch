@@ -12,6 +12,20 @@ Run it only in a disposable, access-controlled environment.
 - Prefer argument-array commands; enable shell execution only when necessary.
 - Pin the repository and modern commit before construction.
 
+## Public examples and batches
+
+`replay` exports a challenge without the Git history or a restoration patch.
+The export still contains the project's own files and tests. Review these
+before exposing them to a solver. `verify` with explicit commands, `launch`,
+and `batch` run trusted local tools with the caller's environment. Use a
+disposable environment without credentials. Review every manifest line.
+The GitHub PR lookup reads public metadata without a token.
+
+The two named examples verify pinned source and family file digests. They
+install project dependencies in a temporary environment. Their test processes
+use a fresh home directory and an explicit environment. Source and dependency
+installation still require trust in upstream projects and the package index.
+
 ## Stored artifacts
 
 Task and restoration patches are required method outputs. Raw prompts, model

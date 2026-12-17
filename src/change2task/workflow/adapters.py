@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC
 from fnmatch import fnmatch
 from pathlib import PurePosixPath
-from typing import Literal
+from typing import Literal, Protocol
 
 from change2task.core.diff_parser import is_test_file
 from change2task.workflow.models import ScopeReport, TaskCase, TaskFamily
@@ -47,6 +47,14 @@ def _matches(path: str, pattern: str) -> bool:
     return fnmatch(path, pattern) or PurePosixPath(path).match(pattern)
 
 
+class PathPolicy(Protocol):
+    @property
+    def allowed_paths(self) -> list[str]: ...
+
+    @property
+    def evaluation_allowed_paths(self) -> list[str] | None: ...
+
+
 class TaskFamilyAdapter(ABC):
     """Defines objective, scope and evaluation semantics for one family."""
 
@@ -62,7 +70,7 @@ class TaskFamilyAdapter(ABC):
 
     def scope_report(
         self,
-        case: TaskCase,
+        case: PathPolicy,
         changed_files: list[str],
         *,
         phase: Literal["construction", "evaluation"] = "construction",
@@ -81,6 +89,9 @@ class TaskFamilyAdapter(ABC):
         unexpected: list[str] = []
         reasons: list[str] = []
 
+        allowed_paths = case.allowed_paths
+        if phase == "evaluation" and case.evaluation_allowed_paths is not None:
+            allowed_paths = case.evaluation_allowed_paths
         for path in changed:
             relative = PurePosixPath(path)
             name = relative.name
@@ -88,6 +99,7 @@ class TaskFamilyAdapter(ABC):
                 not name
                 or relative.is_absolute()
                 or ".." in relative.parts
+                or ".git" in relative.parts
                 or any(_matches(path, pattern) for pattern in PROTECTED_PATTERNS)
             ):
                 forbidden.append(path)
@@ -104,9 +116,7 @@ class TaskFamilyAdapter(ABC):
             if name in DEPENDENCY_MANIFESTS and not dependency_manifests_allowed:
                 forbidden.append(path)
                 continue
-            if not any(
-                _matches(path, allowed) or path == allowed for allowed in case.allowed_paths
-            ):
+            if not any(path == allowed or fnmatch(path, allowed) for allowed in allowed_paths):
                 unexpected.append(path)
 
         if not changed:

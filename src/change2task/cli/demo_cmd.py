@@ -10,10 +10,12 @@ from typing import Annotated
 
 import typer
 
+from change2task.cli.replay_cmd import verify
 from change2task.workflow.construction import CaseBuilder
 from change2task.workflow.history import case_from_commit, check_git_environment
 from change2task.workflow.ledger import ConstructionLedger
 from change2task.workflow.models import TaskCase
+from change2task.workflow.replay import EXAMPLES
 
 
 def _example(repo: Path) -> TaskCase:
@@ -103,11 +105,19 @@ def _run(root: Path) -> None:
 
 
 def demo(
+    example: Annotated[
+        str, typer.Option(help="pricing (offline), towncrier, or django.")
+    ] = "pricing",
     output: Annotated[
         Path | None, typer.Option("--output", "-o", help="Keep the demo in a new directory.")
     ] = None,
 ) -> None:
-    """Recreate and verify a pricing bug locally with Git and no model calls."""
+    """Build a local task or verify a real public example. No model calls."""
+    if example != "pricing":
+        if example not in EXAMPLES:
+            raise typer.BadParameter("Choose pricing, towncrier, or django.")
+        verify(EXAMPLES[example].pair_id, output=output)
+        return
     try:
         check_git_environment()
         if output is None:

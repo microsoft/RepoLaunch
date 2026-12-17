@@ -15,7 +15,15 @@ Give every modern target and regression check a distinct `check_id`.
 Use `"kind": "target"` in `target_checks` and `"kind": "regression"` in
 `regression_checks`. Each ID identifies one check across repeated runs.
 
-Use argument arrays for commands by default.
+`allowed_paths` restricts construction. The optional `evaluation_allowed_paths`
+sets a separate solver scope, with `allowed_paths` as the compatibility default.
+For Test Generation, `launch` edits implementation during construction and
+reserves `tests/test_change2task_generated.py` for downstream output. Use
+`--evaluation-path` to choose a different new test file. Keep existing
+protected tests out of the solver scope.
+
+Use argument arrays for commands by default. The optional `expected_tests`
+array pins exact verbose test IDs when a command groups several checks.
 
 ```json
 {

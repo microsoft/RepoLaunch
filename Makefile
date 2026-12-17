@@ -14,7 +14,7 @@ lint:
 
 validate-data:
 	python scripts/validate_public_dataset.py datasets
-	cd datasets && sha256sum -c CHECKSUMS.sha256
+	cd datasets && if command -v sha256sum >/dev/null; then sha256sum -c CHECKSUMS.sha256; else shasum -a 256 -c CHECKSUMS.sha256; fi
 
 skill:
 	bash scripts/install_skill.sh --source .cursor/skills/change2task

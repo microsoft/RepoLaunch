@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import http.client
+import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
 import sys
+import urllib.request
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -42,6 +46,40 @@ def _git(root: Path, *args: str) -> str:
     return result.stdout.decode("utf-8")
 
 
+def merged_pr(repo: Path, number: int) -> tuple[str, str, str]:
+    """Resolve a public GitHub PR, without fetching objects or forwarding credentials."""
+    check_git_environment()
+    if number < 1:
+        raise ValueError("Use a positive GitHub PR number.")
+    origin = _git(repo, "remote", "get-url", "origin").strip()
+    match = re.fullmatch(
+        r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
+        r"([\w-]+/[\w.-]+?)(?:\.git)?/?",
+        origin,
+    )
+    if not match:
+        raise ValueError("Use a public GitHub origin or specify a local source commit.")
+    slug = match[1]
+    url = f"https://api.github.com/repos/{slug}/pulls/{number}"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            data = json.load(response)
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        raise ValueError(f"Could not read {slug}#{number}. Use a local commit. {exc}") from exc
+    if not isinstance(data, dict) or not data.get("merged_at"):
+        raise ValueError("Expected a merged GitHub PR.")
+    commit = data.get("merge_commit_sha")
+    title = data.get("title")
+    if not (
+        isinstance(commit, str)
+        and re.fullmatch("[a-f0-9]{40}", commit)
+        and isinstance(title, str)
+        and title.strip()
+    ):
+        raise ValueError("GitHub returned incomplete merge metadata.")
+    return commit, title.strip(), f"{slug}#{number}"
+
+
 def _tests(text: str) -> dict[str, tuple[str, bool]]:
     """Index named Python test bodies without importing or collecting tests."""
     tree = ast.parse(text)
@@ -72,6 +110,8 @@ def _discover(
     # Check the exact blobs at all three revisions, ignoring uncommitted edits.
     for path in changed:
         if not path.endswith(".py") or not is_test_file(path) or path.startswith("-"):
+            continue
+        if not _git(root, "ls-tree", "--name-only", source, "--", path):
             continue
         if not _git(root, "ls-tree", "--name-only", modern, "--", path):
             continue
@@ -127,6 +167,7 @@ def case_from_commit(
     targets: Sequence[str] = (),
     regressions: Sequence[str] = (),
     paths: Sequence[str] = (),
+    evaluation_paths: Sequence[str] = (),
     statement: str | None = None,
 ) -> TaskCase:
     """Resolve a commit or first-parent merge and pin its implementation and checks."""
@@ -192,6 +233,14 @@ def case_from_commit(
     description = (statement if statement is not None else title).strip()
     if not description:
         raise ValueError("The commit has no subject. Supply --statement.")
+    evaluation = list(evaluation_paths)
+    if family == TaskFamily.TEST_GENERATION and not evaluation:
+        # Never give a solver write access to the tests used as the oracle.
+        evaluation = ["tests/test_change2task_generated.py"]
+    if any(
+        not p.strip() or p.startswith("/") or ".." in p.split("/") or "\\" in p for p in evaluation
+    ):
+        raise ValueError("Use relative --evaluation-path values within the repository.")
     case = TaskCase(
         freeze_id=base,
         case_id=f"{family.value}-{source[:12]}-{base[:12]}",
@@ -207,6 +256,7 @@ def case_from_commit(
         task_statement=description,
         modern_host_files=hosts,
         allowed_paths=selected,
+        evaluation_allowed_paths=evaluation or None,
         source_target_check_ids=[c.check_id for c in target_checks],
         source_regression_check_ids=[c.check_id for c in regression_checks],
         target_checks=target_checks,
@@ -219,4 +269,10 @@ def case_from_commit(
     scope = get_adapter(family).scope_report(case, selected)
     if not scope.passed:
         raise ValueError(f"Forbidden implementation paths: {scope.forbidden_files}. Use --path.")
+    if evaluation and not get_adapter(family).evaluation_scope_report(case, evaluation).passed:
+        raise ValueError("--evaluation-path violates the task family policy.")
+    if family == TaskFamily.TEST_GENERATION:
+        for path in evaluation:
+            if any(c in path for c in "*?[]") or _git(root, "ls-tree", base, "--", path):
+                raise ValueError("Test generation requires a new, dedicated test file.")
     return case

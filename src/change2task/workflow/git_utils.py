@@ -175,21 +175,21 @@ class IsolatedWorktree:
 
     async def diff(self) -> str:
         await self._intent_to_add_untracked()
-        result = await self.git("diff", "--binary")
+        result = await self.git("diff", "--binary", "HEAD")
         if result.return_code != 0:
             raise RuntimeError(result.stderr.decode(errors="replace"))
         return result.stdout.decode(errors="replace")
 
     async def reverse_diff(self) -> str:
         await self._intent_to_add_untracked()
-        result = await self.git("diff", "-R", "--binary")
+        result = await self.git("diff", "-R", "--binary", "HEAD")
         if result.return_code != 0:
             raise RuntimeError(result.stderr.decode(errors="replace"))
         return result.stdout.decode(errors="replace")
 
     async def changed_files(self) -> list[str]:
         await self._intent_to_add_untracked()
-        result = await self.git("diff", "--name-only", "-z")
+        result = await self.git("diff", "--name-only", "-z", "HEAD")
         if result.return_code != 0:
             raise RuntimeError(result.stderr.decode(errors="replace"))
         return sorted(os.fsdecode(name) for name in result.stdout.split(b"\0") if name)

@@ -21,35 +21,15 @@ def extract_diff_from_response(response: str) -> str | None:
     Returns:
         Extracted diff string, or None if no valid diff found.
     """
-    # Try to find diff in code blocks first (```diff or ``` blocks)
-    code_block_match = re.search(
-        r"```(?:diff)?\s*\n(.*?)```", response, re.DOTALL
+    # Whitespace at the end of a hunk is data, including a one-space context line.
+    blocks = re.findall(
+        r"^```(?:diff|patch)?[ \t]*\r?\n(.*?)^```[ \t]*\r?$", response, re.M | re.S
     )
-    if code_block_match:
-        block = code_block_match.group(1).strip()
-        # Verify it looks like a diff
-        if any(line.startswith(("diff --git", "---", "@@")) for line in block.split("\n")):
-            return block
-
-    # Try to find bare diff starting with "diff --git"
-    diff_match = re.search(r"(diff --git\s+.*)", response, re.DOTALL)
-    if diff_match:
-        return diff_match.group(1).strip()
-
-    # Try to find diff starting with ---/+++ (no diff --git header)
-    patch_match = re.search(
-        r"(---\s+a/\S+.*?\+\+\+\s+b/\S+.*)", response, re.DOTALL
-    )
-    if patch_match:
-        return patch_match.group(1).strip()
-
-    # Try to find any @@ hunk and extract surrounding context
-    hunk_match = re.search(r"(---\s+\S+.*)", response, re.DOTALL)
-    if hunk_match:
-        candidate = hunk_match.group(1).strip()
-        if "@@" in candidate:
-            return candidate
-
+    for text in [*blocks, response]:
+        start = re.search(r"^(?:diff --git |--- [^\n]+\n\+\+\+ )", text, re.M)
+        if start:
+            patch = text[start.start():]
+            return patch if patch.endswith("\n") else patch + "\n"
     return None
 
 

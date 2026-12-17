@@ -125,6 +125,66 @@ Use `pair_id` as the unique key. An upstream case can appear in different
 families with different task contracts. The [schema](../datasets/schema.json)
 defines all fields.
 
+## Replay and verify
+
+A **replay** checks the patch hash, applies the declared direction, checks
+the paths, reverses the change and verifies a clean restoration. It exports
+the challenge and task statement without executing checks. **Verification**
+adds repeated tests on a fresh, disposable copy.
+
+```bash
+change2task demo --example towncrier -o .change2task/towncrier
+change2task demo --example django -o .change2task/django
+```
+
+The named examples run the upstream tests on the public pairs. Use Python
+3.12 and Git in a disposable environment. They fetch the pinned family JSONL
+if absent, verify its SHA-256, fetch a pinned source archive, and install
+test dependencies with uv or pip in a temporary environment. The first run
+needs network access. Use `--repo` with `verify` if GitHub changes the archive
+digest. The local repository must contain the recorded modern revision.
+
+* **Towncrier PR 603**, `feature_addition::FEA_twisted__towncrier-603`.
+  At `baee97b2f015`, four checks cover section-aware fragment creation and
+  sixteen guard other creation behavior.
+* **Django 14765**, `bug_fix::RQ2_VERIFIED_001`. At `b34b834378ad`, one
+  check covers `ProjectState` and thirty-two guard migration state handling.
+
+The modern sources already contain the selected tests. Each target must
+pass, fail and pass again. All controls must pass twice in every state.
+Inspect `report.json` for exact selectors, per-test results, exit codes,
+patch digest, direction and check origin. This verifies the published
+patches. To construct a fresh candidate, use [launch](getting-started.md#launch-a-merged-pr).
+
+```bash
+change2task replay --pair-id feature_addition::FEA_twisted__towncrier-603 \
+  -o .change2task/task
+change2task verify --pair-id feature_addition::FEA_twisted__towncrier-603 \
+  -o .change2task/verification
+```
+
+Replay exports `task.json` and a snapshot in `repo`. It omits Git history,
+the historical solution, standalone patches and validation reports. Repository
+tests remain in the snapshot. Review existing tests and task metadata before
+sharing a workspace with a solver. Keep any private oracle separate.
+
+For other embedded pairs, supply the dataset (`--data`), a trusted Git checkout
+(`--repo`) and its dependencies. Use `--pytest` for distinct, reviewed pytest
+node IDs. Each ID runs separately using Python on PATH. If a selector appears
+twice or serves as both target and control, the plan stops for review. Other runners require
+both `--target` and `--regression`. These options also let you run a named
+pair in your own environment. Example with shell variables set to your inputs,
+
+```bash
+change2task verify --data ./datasets --pair-id "$PAIR" --repo "$REPO" --pytest --dry-run
+change2task verify --data ./datasets --pair-id "$PAIR" --repo "$REPO" --pytest
+```
+
+A dry run checks local metadata only. The CLI never automatically runs
+`verification_commands` from a record. A missing check, unavailable base,
+protected manifest edit or invalid digest blocks verification. Reference-only
+records require upstream artifacts. See the [trust guidance](security-and-trusted-inputs.md).
+
 ## Use a modern task
 
 Start with `change2task_task.artifact_availability`. **860 records have embedded

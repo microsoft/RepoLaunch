@@ -15,6 +15,8 @@ cd Change2Task
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
+change2task --version
+change2task doctor
 change2task --help
 ```
 
@@ -24,8 +26,11 @@ For the CLI and Python API alone, install directly from the branch.
 python -m pip install "git+https://github.com/microsoft/RepoLaunch.git@change2task"
 ```
 
-The package includes the offline demo. Use the [dataset guide](dataset.md)
-to download the public task pairs separately.
+Check for version 0.3.0 before using the commands below. An installed wheel
+also works outside a checkout. The [real examples](dataset.md#replay-and-verify)
+download only the required task family and upstream revision. `doctor --repo PATH`
+checks Git and reports the checked-out revision and shallow history. Add `--agent`
+to require the configured executable. It makes no model or authentication calls.
 
 ## Save and replay the demo
 
@@ -65,6 +70,28 @@ Use `--modern REF` for a different descendant. Both commits and the source's
 parent must be present locally. For a shallow checkout, fetch the needed history
 before launching. Uncommitted edits are excluded.
 
+### Launch a merged PR
+
+The `--pr` option reads merge metadata from the public GitHub API for the local
+checkout's `origin`. It requires a merged PR, its merge or squash commit and
+the first parent in local history. It uses the PR title unless you pass `--statement`.
+A PR dry run makes this metadata request. A local commit works offline.
+
+For example, with a trusted checkout of `twisted/towncrier` and the project
+dependencies available, inspect the merge itself.
+
+```bash
+change2task launch --repo ./towncrier --pr 603 --family feature_addition \
+  --modern e3e73bd037ee214678d7cf7da4e7def40ac69d82 --dry-run
+```
+
+Remove `--dry-run` to construct from history. For a src-layout checkout, set
+`PYTHONPATH=src` in the test environment. This example uses the merge commit as
+the healthy base. The [released pair](dataset.md#replay-and-verify) uses a later
+revision and a separately selected regression suite. For a rebased PR with
+multiple commits, prepare a case with the full change if the final commit
+does not contain the complete diff.
+
 ### How launch chooses the inputs
 
 - **Intent.** The commit subject becomes the initial task statement. For a
@@ -98,7 +125,8 @@ change2task launch HEAD~1 --repo ./shop --path pricing.go \
 
 Each flag can be repeated and replaces discovery for its group. Commands
 are split into arguments and run without a shell. Use focused checks that
-return a nonzero status only for the intended behavioral failure. An explicit
+return status 1 only for the intended behavioral failure. Reserve other nonzero
+codes for execution errors. An explicit
 command declares the same check identity for the source and modern task.
 Launch runs checks on the modern lifecycle, without rebuilding the historical
 environment. Use `build-case` when separate historical check IDs are available.
@@ -119,6 +147,36 @@ The construction provider receives source evidence and selected modern code.
 Keep the source, restoration and validation material separate from the
 downstream solver. For prepared cases, `build-case` retains its original
 default with L3 enabled unless `--no-agent` is set.
+
+## Batch construction
+
+Run from this checkout. The two rows in [batch.jsonl](../examples/batch.jsonl)
+use the demo repository at two different points in its history. Use fresh
+output names for each run.
+
+```bash
+change2task demo -o .change2task/pricing-demo
+change2task batch --manifest examples/batch.jsonl --dry-run
+change2task batch --manifest examples/batch.jsonl -o .change2task/batch
+```
+
+For your own batch, write one trusted JSON object per line. Relative `repo`
+paths resolve from the manifest's parent. The default repo is that parent.
+Use `revision` or `pr`. Omitting both selects `HEAD`. Optional fields are
+`modern`, `family`, `paths`, `evaluation_paths`, `statement`, `targets` and
+`regressions`. Each command is one string in an array. For example,
+
+```json
+{"repo":"../shop","revision":"HEAD~1","paths":["pricing.py"],"targets":["python -m pytest -q tests/test_price.py::test_zero"],"regressions":["python -m pytest -q tests/test_price.py::test_default"]}
+```
+
+Rows run sequentially in separate worktrees. A failed row leaves the rest of
+the batch runnable. `results.jsonl` records each line number, outcome and reason.
+`summary.json` gives counts. An accepted row links to its own `outcome.json`
+through the `output` field. Invalid inputs produce `error`, candidates that
+exhaust the gates produce `rejected`. Both give a nonzero exit after the batch.
+Dry runs write no results. Review a manifest before executing it. Only the
+operator can enable L3 with the batch-wide `--agent` flag.
 
 ## Prepare a construction input
 

@@ -27,6 +27,7 @@ class Change2TaskSettings(BaseSettings):
         "bypassPermissions",
     ] = "acceptEdits"
     l3_timeout_seconds: int = Field(default=1800, ge=1)
+    l3_candidates_per_round: int = Field(default=1, ge=1, le=4)
     l3_max_attempts: int = Field(default=4, ge=0, le=4)
 
     lifecycle_repeat_count: int = Field(default=2, ge=2)

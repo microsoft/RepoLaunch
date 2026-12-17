@@ -110,13 +110,14 @@ class CheckSpec(StrictModel):
     timeout_seconds: int = Field(default=300, ge=1)
     environment: dict[str, str] = Field(default_factory=dict)
     description: str = ""
+    expected_tests: list[str] = Field(default_factory=list)
 
     @field_validator("command")
     @classmethod
     def command_must_not_be_empty(cls, value: list[str] | str) -> list[str] | str:
         if isinstance(value, str) and not value.strip():
             raise ValueError("check command cannot be empty")
-        if isinstance(value, list) and not value:
+        if isinstance(value, list) and (not value or not value[0].strip()):
             raise ValueError("check command cannot be empty")
         return value
 
@@ -195,6 +196,12 @@ class QualificationReport(StrictModel):
     reasons: list[str] = Field(default_factory=list)
 
 
+class CheckResult(StrEnum):
+    PASS = "pass"
+    FAILURE = "test_failure"
+    ERROR = "execution_error"
+
+
 class CommandObservation(StrictModel):
     """One command execution retained for lifecycle and cost accounting."""
 
@@ -203,6 +210,9 @@ class CommandObservation(StrictModel):
     state: LifecycleState
     check_id: str
     check_kind: CheckKind
+    result_kind: CheckResult | None = None
+    tests_run: int | None = None
+    test_results: dict[str, str] = Field(default_factory=dict)
     repeat_index: int = Field(ge=1)
     command: list[str] | str
     cwd: str
@@ -257,6 +267,7 @@ class TaskCase(StrictModel):
     task_statement: str
     modern_host_files: list[str]
     allowed_paths: list[str]
+    evaluation_allowed_paths: list[str] | None = Field(default=None, min_length=1)
     source_target_check_ids: list[str]
     source_regression_check_ids: list[str]
     target_checks: list[CheckSpec]
