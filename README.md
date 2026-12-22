@@ -39,9 +39,9 @@ Use the [launch tutorial](https://github.com/microsoft/RepoLaunch/blob/main/docs
 Environment engineering pairs a runnable project with a real developer request and a way to verify the result.
 
 <p align="center">
-  <a href="#launch-your-repository"><img width="32%" src="https://raw.githubusercontent.com/microsoft/RepoLaunch/main/docs/assets/trilogy/repolaunch.svg" alt="Part 1 · RepoLaunch · You are here. Build the project in a container and run its tests."></a>
-  <a href="https://github.com/microsoft/RepoLaunch/tree/change2task"><img width="32%" src="https://raw.githubusercontent.com/microsoft/RepoLaunch/main/docs/assets/trilogy/change2task.svg" alt="Part 2 · Change2Task. Turn merged pull requests into verified tasks."></a>
-  <a href="https://github.com/HarminChee/SWE-SessionSift/tree/main#environment-engineering-for-coding-agents"><img width="32%" src="https://raw.githubusercontent.com/microsoft/RepoLaunch/main/docs/assets/trilogy/swe-sessionsift.svg" alt="Part 3 · SWE-SessionSift. Build tasks from developer sessions and study agent behavior."></a>
+  <a href="#launch-your-repository"><img width="32%" src="https://raw.githubusercontent.com/microsoft/RepoLaunch/main/docs/assets/trilogy/repolaunch.svg" alt="Part 1 · RepoLaunch · You are here. Install dependencies, build the project, and run its tests."></a>
+  <a href="https://github.com/microsoft/RepoLaunch/tree/change2task"><img width="32%" src="https://raw.githubusercontent.com/microsoft/RepoLaunch/main/docs/assets/trilogy/change2task.svg" alt="Part 2 · Change2Task. Turn merged pull requests into executable tasks with patches."></a>
+  <a href="https://github.com/HarminChee/SWE-SessionSift/tree/main#environment-engineering-for-coding-agents"><img width="32%" src="https://raw.githubusercontent.com/microsoft/RepoLaunch/main/docs/assets/trilogy/swe-sessionsift.svg" alt="Part 3 · SWE-SessionSift. Build tasks from real sessions and study agent performance."></a>
 </p>
 
 **RepoLaunch** builds the project and records how to rerun its tests. **Change2Task** reuses that environment across merged pull requests. One patch sets up each task on a newer revision and another restores the solution.
