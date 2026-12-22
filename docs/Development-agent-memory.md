@@ -22,7 +22,7 @@ The "organize" item in "mode" entry in `data/examples/config.json` must be set t
 The differences between `launch data/examples/config.json` and `python -m launch.scripts.adjacent_commit_run --config-path data/examples/config.json` is that: `launch data/examples/config.json` invokes `launch/run.py` which launch each repo-commit pair separately from scratch. 
 
 `launch/scripts/adjacent_commit_run.py` instead:
-1. Select the base commit with commit time at the medium among all base commits of a repo in your dataset (the `medium commit`);
+1. Select the base commit with the earliest Git committer timestamp among the repo's current instances (the `medium commit`);
 2. Launch the repo at the medium commit to get the required commands, parser and docker image at that commit. If launch is failed, will retry again next iteration;
 3. Checkout to other commits of the repo specified in your dataset from the built image;
 4. Run rebuild command, test command and test log parser at the checked-out commit. These commands and parser are from the result of the medium commit got by RepoLaunch. Decide whether direct git checkout is safe by comparing the number of tests passed at the medium commit result and the number of tests passed when using direct git checkout;
