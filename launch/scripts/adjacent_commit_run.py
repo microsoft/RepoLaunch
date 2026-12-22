@@ -8,7 +8,7 @@ python -m launch.scripts.adjacent_commit_run --config-path ...
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime
 from functools import partial
 import os, json
 from pathlib import Path
@@ -27,10 +27,10 @@ from launch.utilities.config import Config, load_config
 from launch.scripts import collect
 
 MAX_ITERATION = 8
-commit_relationship_cache_dir = Path(__file__).resolve().parents[2] / ".cache" / "adjacent_commit_run"
+commit_cache_dir = Path(__file__).resolve().parents[2] / ".cache" / "adjacent_commit_run"
 TEST_COUNT_THRESHOLD_FOR_COMMITS_BEFORE = 0.80
 
-_commit_relationship_cache_lock = threading.Lock()
+_commit_cache_lock = threading.Lock()
 
 class SWEInstance(TypedDict):
     instance_id: str
@@ -69,14 +69,7 @@ def launch_one_round(config: Config, dataset: list[SWEInstance], instance_ids: l
     return success_repos
 
 def split_commits_for_one_repo(instances: list[SWEInstance]) -> Group:
-    '''
-    returns:
-    {
-        "before": [instances with commits that are not descendants of medium commits], 
-        "medium": [instances with max num of overlapped base commits, if multiple base commits shoot, choose the instances with the same base commits and with the timestamps at the medium],
-        "after": [instances with commits that are descendants of medium commits]
-    }
-    '''
+    """Use the earliest base commit as medium so newer builds never seed older ones."""
     if not instances:
         raise ValueError("instances must not be empty")
 
@@ -94,74 +87,50 @@ def split_commits_for_one_repo(instances: list[SWEInstance]) -> Group:
             "instances are missing created_at: " + ", ".join(missing_timestamps)
         )
 
-    overlap_commit_count: DefaultDict[str, list[SWEInstance]] = defaultdict(list)
+    # created_at is the PR creation time, not the base commit time.
     for instance in instances:
-        overlap_commit_count[instance["base_commit"]].append(instance)
-    most_overlap_commit_count = max([len(v) for v in overlap_commit_count.values()])
-    candidates: list[SWEInstance] = []
-    for v in overlap_commit_count.values():
-        if len(v) == most_overlap_commit_count:
-            candidates.extend(v)
-    # sorted() is stable, so equal timestamps retain the caller's order. For an
-    # even-sized group, choose the upper median so that `medium` is always an
-    # actual instance.
-    def timestamp(instance: SWEInstance) -> float:
         try:
-            value = datetime.fromisoformat(
-                instance["created_at"].replace("Z", "+00:00")
-            )
+            datetime.fromisoformat(instance["created_at"])
         except (AttributeError, TypeError, ValueError) as error:
             raise ValueError(
                 f"invalid created_at for {instance['instance_id']}: "
                 f"{instance['created_at']!r}"
             ) from error
-        if value.tzinfo is None:
-            value = value.replace(tzinfo=timezone.utc)
-        return value.timestamp()
 
-    ordered_indices = sorted(
-        range(len(candidates)), key=lambda index: timestamp(candidates[index])
-    )
-    medium_index = ordered_indices[len(ordered_indices) // 2]
-    medium_instance = candidates[medium_index]
-    medium: list[SWEInstance] = overlap_commit_count[medium_instance["base_commit"]]
+    commits = dict.fromkeys(instance["base_commit"] for instance in instances)
+    if len(commits) == 1:
+        return {"before": [], "medium": list(instances), "after": []}
 
-    before: list[SWEInstance] = []
-    after: list[SWEInstance] = []
-    with _commit_relationship_cache_lock:
-        cache = _load_commit_relationship_cache(repo)
-        cache_changed = False
+    with _commit_cache_lock:
+        timestamps = _load_commit_cache(repo)
+        initial_size = len(timestamps)
         try:
-            for instance in instances:
-                if instance["base_commit"] == medium_instance["base_commit"]:
-                    continue
-
-                descendant, relationship_was_fetched = _is_descendant(
-                    repo,
-                    ancestor=medium_instance["base_commit"],
-                    descendant=instance["base_commit"],
-                    cache=cache,
-                )
-                cache_changed |= relationship_was_fetched
-                (after if descendant else before).append(instance)
+            for commit in commits:
+                if commit not in timestamps:
+                    timestamps[commit] = _fetch_commit_timestamp(repo, commit)
         finally:
-            # Preserve successful comparisons even when a later API request
-            # fails, so retrying can continue from the local cache.
-            if cache_changed:
-                _write_commit_relationship_cache(repo, cache)
+            # Keep successful lookups even if a later request fails.
+            if len(timestamps) != initial_size:
+                _write_commit_cache(repo, timestamps)
 
-    return {"before": before, "medium": medium, "after": after}
+    # min keeps the first SHA in input order when timestamps tie.
+    earliest = min(commits, key=timestamps.__getitem__)
+    return {
+        "before": [],
+        "medium": [i for i in instances if i["base_commit"] == earliest],
+        "after": [i for i in instances if i["base_commit"] != earliest],
+    }
 
 
-def _commit_relationship_cache_path(repo: str) -> Path:
+def _commit_cache_path(repo: str) -> Path:
     # URL encoding keeps each repository in one file without filename
     # collisions or user-controlled subdirectories.
-    global commit_relationship_cache_dir
-    return commit_relationship_cache_dir / f"{quote(repo, safe='')}.json"
+    global commit_cache_dir
+    return commit_cache_dir / f"{quote(repo, safe='')}.json"
 
 
-def _load_commit_relationship_cache(repo: str) -> dict[str, dict[str, bool]]:
-    cache_path = _commit_relationship_cache_path(repo)
+def _load_commit_cache(repo: str) -> dict[str, float]:
+    cache_path = _commit_cache_path(repo)
     try:
         with cache_path.open(encoding="utf-8") as cache_file:
             payload = json.load(cache_file)
@@ -171,26 +140,19 @@ def _load_commit_relationship_cache(repo: str) -> dict[str, dict[str, bool]]:
     if (
         not isinstance(payload, dict)
         or payload.get("repo") != repo
-        or not isinstance(payload.get("relationships"), dict)
+        or not isinstance(payload.get("timestamps"), dict)
     ):
         return {}
 
-    relationships: dict[str, dict[str, bool]] = {}
-    for ancestor, descendants in payload["relationships"].items():
-        if not isinstance(ancestor, str) or not isinstance(descendants, dict):
-            continue
-        relationships[ancestor] = {
-            descendant: is_descendant
-            for descendant, is_descendant in descendants.items()
-            if isinstance(descendant, str) and isinstance(is_descendant, bool)
-        }
-    return relationships
+    return {
+        commit: timestamp
+        for commit, timestamp in payload["timestamps"].items()
+        if isinstance(timestamp, (int, float)) and not isinstance(timestamp, bool)
+    }
 
 
-def _write_commit_relationship_cache(
-    repo: str, relationships: dict[str, dict[str, bool]]
-) -> None:
-    cache_path = _commit_relationship_cache_path(repo)
+def _write_commit_cache(repo: str, timestamps: dict[str, float]) -> None:
+    cache_path = _commit_cache_path(repo)
     cache_path.parent.mkdir(parents=True, exist_ok=True)
 
     temporary_path: str | None = None
@@ -205,7 +167,7 @@ def _write_commit_relationship_cache(
         ) as temporary_file:
             temporary_path = temporary_file.name
             json.dump(
-                {"repo": repo, "relationships": relationships},
+                {"repo": repo, "timestamps": timestamps},
                 temporary_file,
                 indent=2,
                 sort_keys=True,
@@ -217,19 +179,7 @@ def _write_commit_relationship_cache(
             os.unlink(temporary_path)
 
 
-def _is_descendant(
-    repo: str,
-    ancestor: str,
-    descendant: str,
-    cache: dict[str, dict[str, bool]],
-) -> tuple[bool, bool]:
-    if ancestor == descendant:
-        return True, False
-
-    cached_relationship = cache.get(ancestor, {}).get(descendant)
-    if cached_relationship is not None:
-        return cached_relationship, False
-
+def _fetch_commit_timestamp(repo: str, commit: str) -> float:
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     headers = {
         "Accept": "application/vnd.github+json",
@@ -238,34 +188,14 @@ def _is_descendant(
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
-    url = (
-        f"https://api.github.com/repos/{quote(repo, safe='/')}/compare/"
-        f"{quote(ancestor, safe='')}...{quote(descendant, safe='')}"
-    )
+    url = f"https://api.github.com/repos/{quote(repo, safe='/')}/git/commits/{quote(commit, safe='')}"
     try:
-        response = requests.get(
-            url, headers=headers, params={"per_page": 1}, timeout=30
-        )
+        response = requests.get(url, headers=headers, timeout=30)
         response.raise_for_status()
-        status = response.json()["status"]
+        return datetime.fromisoformat(response.json()["committer"]["date"]).timestamp()
     except (requests.RequestException, KeyError, TypeError, ValueError) as error:
-        raise RuntimeError(
-            f"could not compare commits {ancestor} and {descendant} in {repo}"
-        ) from error
+        raise RuntimeError(f"could not get commit timestamp for {commit} in {repo}") from error
 
-    if status not in {"ahead", "behind", "diverged", "identical"}:
-        raise RuntimeError(
-            f"GitHub returned an unknown comparison status for {repo}: {status!r}"
-        )
-
-    is_descendant = status in {"ahead", "identical"}
-    cache.setdefault(ancestor, {})[descendant] = is_descendant
-
-    # A compare response also establishes the reverse relationship, avoiding
-    # another API request when a later recursive split reverses the pair.
-    reverse_is_descendant = status in {"behind", "identical"}
-    cache.setdefault(descendant, {})[ancestor] = reverse_is_descendant
-    return is_descendant, True
 
 def apply_res_for_same_commit(
         current_instance: SWEInstance, 
@@ -387,7 +317,7 @@ def run_one_commit_test(
     return res, True
 
 def printer(iteration: int, groups: dict[str, Group], give_up_count: int):
-    group_count = [len(group["before"])+len(group["medium"])+len(group["after"]) for group in groups.values()]
+    group_count = [len(group["medium"])+len(group["after"]) for group in groups.values()]
     print(
         f"Iteration No.{iteration+1}/{MAX_ITERATION}. \n"
         f"{len(groups)} groups to be processed, "
@@ -432,8 +362,8 @@ def main(config_path: str):
 '''
     with open(config.dataset) as f:
         dataset = [json.loads(line) for line in f]
-    global commit_relationship_cache_dir
-    commit_relationship_cache_dir = Path(config.workspace_root) / ".cache" / "adjacent_commit_run"
+    global commit_cache_dir
+    commit_cache_dir = Path(config.workspace_root) / ".cache" / "adjacent_commit_run"
 
     groups_by_repo: DefaultDict[str, list[SWEInstance]] = defaultdict(list)
     for instance in dataset:
@@ -469,18 +399,16 @@ def main(config_path: str):
                 give_up.update([i["instance_id"] for i in groups[failed_instance_id]["medium"]])
                 print(f"Instance {failed_instance_id} failed twice. Have to give up this instance and try other base commits (if any) for this repo.")
                 group = groups[failed_instance_id]
-                if not (group["before"]+group["after"]):
+                if not group["after"]:
                     continue
-                new_group = split_commits_for_one_repo(group["before"]+group["after"])
+                new_group = split_commits_for_one_repo(group["after"])
                 new_groups[new_group["medium"][0]["instance_id"]] = new_group
 
         exec_tasks: dict[tuple[str, str], tuple[str, SWEInstance, bool]] = {} # temp var
         instance_group_mapping: dict[tuple[str, str], str] = {} # temp var
         base_commit_instance_mapping: DefaultDict[tuple[str, str], list[SWEInstance]] = defaultdict(list)  # temp var
         for success_repo in success_repos:
-            for is_after, instance in \
-                [(False, i) for i in groups[success_repo["instance_id"]]["before"]]+\
-                [(True, i) for i in groups[success_repo["instance_id"]]["after"]]:
+            for is_after, instance in [(True, i) for i in groups[success_repo["instance_id"]]["after"]]:
                 exec_tasks[(instance["repo"], instance["base_commit"])] =(instance["base_commit"], success_repo, is_after)
                 instance_group_mapping[(instance["repo"], instance["base_commit"])] = success_repo["instance_id"]+str(is_after)
                 base_commit_instance_mapping[(instance["repo"], instance["base_commit"])].append(instance)
